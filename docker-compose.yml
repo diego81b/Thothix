@@ -23,72 +23,6 @@ services:
       timeout: 5s
       retries: 5
 
-  # Vault service with custom configuration for secret management
-  vault:
-    build:
-      context: .
-      dockerfile: Dockerfile.vault
-      target: dev
-    image: thothix/vault:1.15.0-thothix1.0-dev
-    container_name: thothix-vault-dev
-    restart: unless-stopped
-    environment:
-      VAULT_DEV_ROOT_TOKEN_ID: ${VAULT_ROOT_TOKEN:-thothix-dev-root-token}
-      VAULT_DEV_MODE: ${VAULT_DEV_MODE:-true}
-      VAULT_LOG_LEVEL: INFO
-    # Comando diretto per evitare problemi di capabilities su Windows/WSL
-    command: >
-      sh -c "
-      if [ \"$$VAULT_DEV_MODE\" = \"true\" ]; then
-        vault server -dev -dev-root-token-id=\"$$VAULT_DEV_ROOT_TOKEN_ID\" -dev-listen-address=\"0.0.0.0:8200\"
-      else
-        vault server -config=/vault/config/vault.hcl
-      fi
-      "
-    ports:
-      - '8200:8200'
-    cap_add:
-      - IPC_LOCK
-    volumes:
-      - vault_dev_data:/vault/data
-      - vault_dev_logs:/vault/logs
-    networks:
-      - app-network
-    healthcheck:
-      test: ['CMD', 'sh', '-c', 'VAULT_ADDR=http://127.0.0.1:8200 vault status']
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 40s
-
-  vault-init:
-    image: thothix/vault:1.15.0-thothix1.0-dev
-    container_name: thothix-vault-init-dev
-    depends_on:
-      vault:
-        condition: service_healthy
-    environment:
-      VAULT_ADDR: http://vault:8200
-      VAULT_TOKEN: ${VAULT_ROOT_TOKEN:-thothix-dev-root-token}
-      VAULT_MOUNT: ${VAULT_MOUNT:-thothix}
-      ENVIRONMENT: ${ENVIRONMENT:-development}
-      # Environment variables for modern sync system
-      DB_USER: ${DB_USER:-postgres}
-      DB_PASSWORD: ${DB_PASSWORD:-thothix_dev_password}
-      DB_NAME: ${DB_NAME:-thothix_dev}
-      CLERK_SECRET_KEY: ${CLERK_SECRET_KEY:-sk_test_development_key}
-      CLERK_WEBHOOK_SECRET: ${CLERK_WEBHOOK_SECRET:-whsec_development_secret}
-      CLERK_PUBLISHABLE_KEY: ${CLERK_PUBLISHABLE_KEY:-pk_test_development_key}
-      JWT_SECRET: ${JWT_SECRET:-dev_jwt_secret_12345}
-      ENCRYPTION_KEY: ${ENCRYPTION_KEY:-dev_encryption_key_67890}
-      DEBUG_MODE: ${DEBUG_MODE:-true}
-    volumes:
-      - .:/workspace:ro # Mount workspace for modern sync system
-    working_dir: /workspace
-    command: ['node', '/workspace/scripts/vault.mjs', '--init']
-    networks:
-      - app-network
-    restart: 'no'
   thothix-api:
     build:
       context: .
@@ -100,7 +34,6 @@ services:
     ports:
       - '30000:30000'
     environment:
-      # Database configuration (from .env or vault)
       DB_HOST: ${DB_HOST:-postgres}
       DB_PORT: ${DB_PORT:-5432}
       DB_USER: ${DB_USER:-postgres}
@@ -112,19 +45,8 @@ services:
       ENVIRONMENT: ${ENVIRONMENT:-development}
       GIN_MODE: ${GIN_MODE:-debug}
 
-      # Authentication (from .env or vault)
       CLERK_SECRET_KEY: ${CLERK_SECRET_KEY}
       CLERK_WEBHOOK_SECRET: ${CLERK_WEBHOOK_SECRET}
-
-      # Application secrets
-      JWT_SECRET: ${JWT_SECRET}
-      ENCRYPTION_KEY: ${ENCRYPTION_KEY}
-
-      # Vault configuration (optional - only used if USE_VAULT=true)
-      USE_VAULT: ${USE_VAULT:-false}
-      VAULT_ADDR: ${VAULT_ADDR:-http://vault:8200}
-      VAULT_TOKEN: ${VAULT_APP_TOKEN}
-      VAULT_MOUNT: ${VAULT_MOUNT:-thothix}
     depends_on:
       postgres:
         condition: service_healthy
@@ -133,10 +55,6 @@ services:
 
 volumes:
   postgres_data:
-    driver: local
-  vault_dev_data:
-    driver: local
-  vault_dev_logs:
     driver: local
 
 networks:

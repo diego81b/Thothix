@@ -10,7 +10,7 @@ Il progetto era fermo da luglio 2025. Le versioni erano indietro, un database nu
 
 Le decisioni che hanno cambiato il perimetro vengono per prime.
 
-Vault è stato rimosso del tutto, non solo dalla produzione. Il codice non lo usava e non custodiva segreti di progetto. La prima versione dell'analisi lo voleva come profilo opzionale in sviluppo.
+Il gestore di segreti è stato rimosso del tutto, non solo dalla produzione. Il codice non lo usava e non custodiva segreti di progetto. La prima versione dell'analisi lo voleva come profilo opzionale in sviluppo.
 
 Il deploy segue il modello già usato in un altro progetto dello stesso proprietario. C'è un solo ambiente, `prod`, creato con OpenTofu su Coolify e aggiornato dal ramo `production`. Il rilascio parte da un tag `vX.Y.Z` su `main`, e il ramo si sposta solo se la CI è verde. Non è previsto uno staging.
 
@@ -26,7 +26,7 @@ I valori dei segreti non passano per il repository né per l'output. Li inserisc
 
 ## Ordine di esecuzione
 
-Le dipendenze fissano l'ordine. La correzione dell'autenticazione e Postgres 17.12 partono per primi, in parallelo. Seguono la rimozione di Vault, poi Go con la CI riparata e la creazione delle tabelle. Con questi chiusi partono le librerie, l'ambiente di sviluppo e il compose di produzione, che dipende anche dalla CI riparata. Chiudono OpenTofu e il rilascio con tag.
+Le dipendenze fissano l'ordine. La correzione dell'autenticazione e Postgres 17.12 partono per primi, in parallelo. Seguono la rimozione del gestore di segreti, poi Go con la CI riparata e la creazione delle tabelle. Con questi chiusi partono le librerie, l'ambiente di sviluppo e il compose di produzione, che dipende anche dalla CI riparata. Chiudono OpenTofu e il rilascio con tag.
 
 ## Verifiche
 

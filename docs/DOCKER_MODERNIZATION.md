@@ -19,13 +19,11 @@ Questa guida documenta le modifiche apportate alla configurazione Docker di Thot
 
 - `Dockerfile` (generico per backend)
 - `Dockerfile.postgres`
-- Vault gestito via immagine base
 
 **Dopo:**
 
 - `Dockerfile.backend` (backend specifico)
 - `Dockerfile.postgres` (aggiornato multi-stage)
-- `Dockerfile.vault` (nuovo, personalizzato)
 
 ### 2. Convenzioni di Naming
 
@@ -52,20 +50,11 @@ Tutti i Dockerfile ora supportano:
 📁 Thothix/
 ├── 🐳 Dockerfile.backend (multi-stage: dev/prod)
 ├── 🐳 Dockerfile.postgres (multi-stage: dev/prod)
-├── 🐳 Dockerfile.vault (multi-stage: dev/prod, con strumenti)
 ├── 📋 docker-compose.yml (dev: -dev suffixes, dev targets)
 ├── 📋 docker-compose.prod.yml (prod: -prod suffixes, prod targets)
 └── 📁 backend/
     └── 🐳 Dockerfile.backend (alternativo)
 ```
-
-### Dockerfile.vault Features
-
-- **Base**: HashiCorp Vault 1.15.0
-- **Development**: curl, jq, openssl, bash, wget
-- **Production**: curl, jq, wget (essenziali)
-- **Directory**: `/vault/scripts`, `/vault/config`
-- **Permissions**: Corrette per utente `vault`
 
 ## 🏷️ Convenzioni di Naming
 
@@ -75,7 +64,6 @@ Tutti i Dockerfile ora supportano:
 | ----------- | -------------------------------------- | --------------------------------------- |
 | Backend API | `thothix/api:1.0.0-dev`                | `thothix/api:1.0.0-prod`                |
 | PostgreSQL  | `thothix/postgres:17.5-thothix1.0-dev` | `thothix/postgres:17.5-thothix1.0-prod` |
-| Vault       | `thothix/vault:1.15.0-thothix1.0-dev`  | `thothix/vault:1.15.0-thothix1.0-prod`  |
 
 ### Container Names
 
@@ -83,7 +71,6 @@ Tutti i Dockerfile ora supportano:
 | ----------- | ---------------------- | ----------------------- |
 | Backend API | `thothix-api-dev`      | `thothix-api-prod`      |
 | PostgreSQL  | `thothix-postgres-dev` | `thothix-postgres-prod` |
-| Vault       | `thothix-vault-dev`    | `thothix-vault-prod`    |
 
 ## 🐳 Dockerfile Multi-Stage
 
@@ -93,7 +80,6 @@ All Dockerfiles now implement multi-stage builds with dedicated dev/prod targets
 
 - [`Dockerfile.backend`](./Dockerfile.backend) - API backend
 - [`Dockerfile.postgres`](./Dockerfile.postgres) - PostgreSQL database
-- [`Dockerfile.vault`](./Dockerfile.vault) - HashiCorp Vault
 
 **Features:**
 
@@ -129,19 +115,6 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml build
 docker compose -f docker-compose.yml -f docker-compose.prod.yml logs -f thothix-api
 ```
 
-### Comandi Vault
-
-```bash
-# Status Vault
-docker compose exec vault vault status
-
-# Logs Vault
-docker compose logs vault
-
-# Shell Vault
-docker compose exec vault sh
-```
-
 ## 🔄 Migration Guide
 
 ### Per Sviluppatori Esistenti
@@ -164,7 +137,7 @@ docker compose exec vault sh
 
    ```bash
    docker compose ps
-   # Dovresti vedere: thothix-api-dev, thothix-postgres-dev, thothix-vault-dev
+   # Dovresti vedere: thothix-api-dev, thothix-postgres-dev
    ```
 
 ### Variabili d'Ambiente
@@ -173,7 +146,6 @@ docker compose exec vault sh
 
 **Key updates needed:**
 
-- Vault connection settings
 - Environment-specific configurations
 - Service discovery settings
 

@@ -2,11 +2,11 @@
 
 [![Go](https://img.shields.io/badge/Go-1.23-blue?style=flat&logo=go)](https://golang.org) [![Gin](https://img.shields.io/badge/Gin-Web_Framework-green?style=flat)](https://github.com/gin-gonic/gin) [![GORM](https://img.shields.io/badge/GORM-ORM-yellow?style=flat)](https://gorm.io)
 
-Modern Go REST API with **Vertical Slice Architecture**, Gin framework, GORM ORM, PostgreSQL, Clerk authentication, and HashiCorp Vault integration.
+Modern Go REST API with **Vertical Slice Architecture**, Gin framework, GORM ORM, PostgreSQL, and Clerk authentication.
 
 ## 🏗️ Architecture
 
-**Tech Stack**: Gin • GORM v2 • PostgreSQL 15 • Clerk Auth • HashiCorp Vault • Swagger/OpenAPI • Docker
+**Tech Stack**: Gin • GORM v2 • PostgreSQL 15 • Clerk Auth • Swagger/OpenAPI • Docker
 
 **Vertical Slice Architecture**: Domain-driven organization with business features as independent slices, each containing their complete stack from handlers to data access.
 
@@ -310,7 +310,7 @@ go run main.go
 ### Docker Development (Recommended)
 
 ```bash
-# Complete environment (API + Database + Vault)
+# Complete environment (API + Database)
 npm run dev
 
 # Backend logs
@@ -349,8 +349,6 @@ backend/
 │   │   └── rbac.go               # Role-based access control
 │   ├── router/                   # Route definitions
 │   │   └── router.go             # Gin router setup and route registration
-│   ├── vault/                    # Vault integration
-│   │   └── client.go             # Vault client and secret management
 │   └── users/                    # Users Domain Slice (Vertical Slice)
 │       ├── domain/               # User business entities
 │       │   ├── user.go           # User domain model with business logic

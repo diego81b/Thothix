@@ -19,7 +19,6 @@ cd Thothix
 - [Architecture](#architecture)
 - [Prerequisites](#prerequisites)
 - [Quick Start](#quick-start)
-- [HashiCorp Vault Integration](#hashicorp-vault-integration)
 - [Docker Configuration](#docker-configuration)
 - [Useful Docker Commands](#useful-docker-commands)
 - [Database Verification Tools](#database-verification-tools)
@@ -30,8 +29,7 @@ cd Thothix
 ## 📖 Additional Documentation
 
 - **[⚡ Backend Documentation](./backend/README.md)** - Complete Go API documentation, data models, and development guide
-- **[� CI/CD & GitHub Actions](./docs/CI_CD_GITHUB_ACTIONS.md)** - Comprehensive guide for workflows, secrets, and Vault integration
-- **[�🔐 Vault Integration Guide](./docs/VAULT_INTEGRATION.md)** - Complete setup, troubleshooting & production guide
+- **[� CI/CD & GitHub Actions](./docs/CI_CD_GITHUB_ACTIONS.md)** - Comprehensive guide for workflows and secrets
 - **[🐳 Docker Guide](./docs/DOCKER_MODERNIZATION.md)** - Docker architecture updates and migration guide
 - **[🌍 Node.js Automation](./docs/NODE_JS_GUIDE.md)** - Cross-platform automation with Node.js/Zx
 - **[📝 Changelog](./CHANGELOG.md)** - Project history and version updates
@@ -57,12 +55,12 @@ cd Thothix
 └─────────────────┘    └─────────────────┘    └─────────────────┘
                                 │
                                 ▼
-                       ┌─────────────────┐    ┌─────────────────┐
-                       │  thothix-vault  │    │  thothix-minio  │
-                       │ (Secrets Mgmt)  │    │ (File Storage)  │
-                       │   Port: 8200    │    │   Port: 30002   │
-                       └─────────────────┘    │ Console: 30003  │
-                                              └─────────────────┘
+                       ┌─────────────────┐
+                       │  thothix-minio  │
+                       │ (File Storage)  │
+                       │   Port: 30002   │
+                       │ Console: 30003  │
+                       └─────────────────┘
 ```
 
 > 🚀 **Recent Updates**: Docker configuration has been modernized with multi-stage builds and consistent naming conventions. See [Docker Modernization Guide](./docs/DOCKER_MODERNIZATION.md) for details.
@@ -120,7 +118,6 @@ notepad .env  # or your preferred editor
 - Database settings
 - Clerk authentication keys
 - Application configuration
-- Vault integration settings
 
 ⚠️ **Security Note**: Never commit the `.env` file to version control. It's already included in `.gitignore`.
 
@@ -141,14 +138,6 @@ npm run db:status
 ```
 
 **All commands are natively cross-platform with Node.js!** 🎯
-
-**For Vault Integration (Optional):**
-
-📖 **Full Setup Guide**: See [Vault Integration Guide](./docs/VAULT_INTEGRATION.md) for complete configuration.
-
-Vault service is available but controlled by `USE_VAULT=true` in your `.env` file.
-
-⚠️ **Security Note**: Never commit the `.env` file to version control. It's already included in `.gitignore`.
 
 ### 3. Start the complete stack
 
@@ -176,26 +165,8 @@ docker compose exec thothix-api go run cmd/seed/main.go
 | ----------------- | ------------------------------------------- | ------------------ |
 | **API Swagger**   | <http://localhost:30000/swagger/index.html> | -                  |
 | **Thothix Web**   | <http://localhost:30001>                    | -                  |
-| **MinIO Console** | <http://localhost:30002>                    | admin/password123  |
-| **pgAdmin**       | <http://localhost:5432>                     | postgres/@Admin123 |
-
----
-
-## 🔐 HashiCorp Vault Integration
-
-Vault è integrato per gestire in modo sicuro segreti e configurazioni sensibili.
-
-📖 **[📋 Guida Completa all'Integrazione Vault →](./docs/VAULT_INTEGRATION.md)**
-
-### Quick Start
-
-1. **Abilita Vault**: Imposta `USE_VAULT=true` nel tuo `.env`
-2. **Avvia servizi**: `docker compose up -d --build`
-3. **Accedi a Vault UI**: <http://localhost:8200> (token: da tuo `.env`)
-
-Vault gestisce automaticamente credenziali database, API keys Clerk e segreti applicazione.
-
-Per setup completo, troubleshooting e configurazione produzione → **[VAULT_INTEGRATION.md](./docs/VAULT_INTEGRATION.md)**
+| **MinIO Console** | <http://localhost:30002>                    | your own values    |
+| **pgAdmin**       | <http://localhost:5432>                     | your own values    |
 
 ---
 
@@ -213,7 +184,6 @@ Per setup completo, troubleshooting e configurazione produzione → **[VAULT_INT
 - 🐳 [`Dockerfile.backend`](./Dockerfile.backend) - API backend (multi-stage)
 - 🐳 [`backend/Dockerfile.backend`](./backend/Dockerfile.backend) - Alternative backend location
 - 🗄️ [`Dockerfile.postgres`](./Dockerfile.postgres) - PostgreSQL database (multi-stage)
-- 🔐 [`Dockerfile.vault`](./Dockerfile.vault) - HashiCorp Vault (multi-stage)
 
 **Environment:**
 
@@ -257,8 +227,6 @@ docker push thothix/api:1.0.0-dev
 docker push thothix/api:1.0.0-prod
 docker push thothix/postgres:17.5-thothix1.0-dev
 docker push thothix/postgres:17.5-thothix1.0-prod
-docker push thothix/vault:1.15.0-thothix1.0-dev
-docker push thothix/vault:1.15.0-thothix1.0-prod
 
 # Inspect metadata delle immagini
 docker inspect thothix/api:1.0.0-dev --format="{{json .Config.Labels}}"
@@ -305,14 +273,8 @@ docker compose logs -f thothix-api
 # Segui i log del servizio Postgres
 docker compose logs -f postgres
 
-# Segui i log del servizio Vault
-docker compose logs -f vault
-
 # Esegui una shell interattiva nel container API
 docker compose exec thothix-api sh
-
-# Esegui comandi Vault
-docker compose exec vault vault status
 ```
 
 ### Gestione servizi
@@ -601,36 +563,22 @@ Thothix supports multiple deployment environments using a single unified environ
 **Environment-specific settings are controlled by variables in your `.env` file:**
 
 - `ENVIRONMENT=development|staging|production`
-- `USE_VAULT=false|true` (recommended for staging/production)
 - `GIN_MODE=debug|release`
 - Different Clerk keys (test vs live)
 
 ### Deployment Commands
 
 ```bash
-# Development (vault services available but only used if USE_VAULT=true)
+# Development
 docker compose up -d --build
 
-# Production (with integrated Vault - USE_VAULT automatically set to true)
+# Production
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 
 # Using npm scripts for environment management
 npm run dev         # Development
 npm run staging     # Staging
-npm run prod        # Production with Vault
-```
-
-### Vault Management
-
-```bash
-# Initialize Vault (production)
-npx zx scripts/deploy.mjs prod vault init
-
-# Open Vault UI
-npx zx scripts/deploy.mjs prod vault ui
-
-# Check Vault status
-npx zx scripts/deploy.mjs prod vault status
+npm run prod        # Production
 ```
 
 ### Environment Variables
@@ -646,7 +594,7 @@ Each environment file should contain:
 
 - ⚠️ **Never commit production secrets** to version control
 - ✅ Use `.env.local` for local overrides (ignored by git)
-- ✅ Store production secrets in secure vault systems
+- ✅ Store production secrets in a secrets manager
 - ✅ Use different database names/passwords per environment
 
 ---

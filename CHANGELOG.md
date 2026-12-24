@@ -1,5 +1,16 @@
 # Changelog
 
+## [Unreleased]
+
+### **chore: remove HashiCorp Vault and ngrok from the development environment**
+
+- `npm run dev` now starts only the database and API containers. The API takes its settings from `.env`.
+- Removed the Vault services from both Compose files, the `deploy.mjs vault` command, the `vault:sync`, `vault:init`, `vault:cleanup` and `ngrok` npm scripts, `Dockerfile.vault`, `vault.hcl` and the Vault guide.
+- `JWT_SECRET` and `ENCRYPTION_KEY` are no longer passed to the containers. Remove them, together with the Vault variables, from your local `.env` files.
+- `backend/go.sum` is now versioned, so the API and its Docker image build from a clean clone.
+- Existing installations: remove the old containers with `docker rm -f thothix-vault-dev thothix-vault-init-dev` (production: `thothix-vault-prod thothix-vault-init-prod`) and list the leftover volumes with `docker volume ls --filter name=vault` before deleting them with `docker volume rm <name>`.
+- The start and stop scripts now remove containers of the same Compose project whose service is no longer defined, including the old Vault containers. Volumes are kept.
+
 ## v0.0.13 Fix UUID Test Data Issues and Refactor Architecture to Domain-Driven Design (2025-07-13)
 
 ### **fix: resolve UUID format validation errors in test suite**

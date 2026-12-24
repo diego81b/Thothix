@@ -9,7 +9,6 @@ This file provides coding guidelines and best practices for GitHub Copilot when 
 - **Backend**: Go 1.21+ with Gin framework
 - **Database**: PostgreSQL 17
 - **Authentication**: Clerk
-- **Secrets Management**: HashiCorp Vault
 - **Containerization**: Docker with multi-stage builds
 - **Documentation**: Markdown with links to source files
 
@@ -18,12 +17,10 @@ This file provides coding guidelines and best practices for GitHub Copilot when 
 ```
 thothix/
 ├── backend/                 # Go API source code
-├── vault/                   # Vault configuration and scripts
 ├── scripts/                 # Development and deployment scripts
 ├── docs/                    # Additional documentation
 ├── Dockerfile.backend       # Backend container (multi-stage)
 ├── Dockerfile.postgres      # PostgreSQL container (multi-stage)
-├── Dockerfile.vault        # Vault container (multi-stage)
 ├── docker-compose.yml       # Development environment
 ├── docker-compose.prod.yml  # Production overrides
 └── .env.example            # Single source for all environment variables
@@ -152,7 +149,7 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
 - **Always reference source files** instead of copying content
 - Use relative links to actual files in the repository
 - use of English
-- link official documentation for external tools (e.g., Docker, Go, Vault)
+- link official documentation for external tools (e.g., Docker, Go)
 - Use emojis for clarity and visual appeal
 - Use consistent formatting and structure
 - Use clear, concise language
@@ -184,13 +181,13 @@ services:
 ### Documentation Structure
 
 - Keep main README.md focused and concise
-- Use dedicated files for complex topics (VAULT_INTEGRATION.md, etc.)
+- Use dedicated files for complex topics (CLERK_INTEGRATION.md, etc.)
 - Include table of contents for long documents
 - Use consistent emoji and formatting
 
 #### File Naming
 
-- Use SCREAMING_SNAKE_CASE for important docs: `README.md`, `VAULT_INTEGRATION.md`
+- Use SCREAMING_SNAKE_CASE for important docs: `README.md`, `CLERK_INTEGRATION.md`
 - Use kebab-case for specific guides: `docker-modernization.md`
 - Always use `.md` extension
 
@@ -203,7 +200,6 @@ services:
 - Use secure headers (CORS, CSP, etc.)
 - Regularly review and update dependencies for security patches
 - Use environment variables for sensitive configurations
-- Use Vault for production secrets management
 - Use Clerk for authentication and authorization
 - Regularly audit code for security vulnerabilities
 - least privilege principle: only give permissions that are necessary
@@ -222,19 +218,7 @@ POSTGRES_PORT=5432
 POSTGRES_DB=thothix_dev
 POSTGRES_USER=thothix_user
 POSTGRES_PASSWORD=change_me_in_production
-
-# === VAULT CONFIGURATION ===
-USE_VAULT=true
-VAULT_ADDR=http://vault:8200
-VAULT_ROOT_TOKEN=thothix-secure-root-token-2025-v1
 ```
-
-### Vault Integration
-
-- Use Vault for all production secrets
-- Keep development secrets simple but not hardcoded
-- Document vault paths and policies clearly
-- Use appropriate token policies (least privilege)
 
 ## 🛠️ Development Workflow
 
@@ -258,7 +242,7 @@ VAULT_ROOT_TOKEN=thothix-secure-root-token-2025-v1
 
 - Write unit tests for all business logic
 - Use table-driven tests in Go
-- Mock external dependencies (database, vault, etc.)
+- Mock external dependencies (database, external APIs, etc.)
 - Aim for >80% code coverage
 
 ### Local Development
@@ -327,7 +311,7 @@ log.Info("User created successfully",
 ## 🎯 Best Practices Summary
 
 1. **Code Quality**: Clean, well-tested, documented
-2. **Security**: Vault integration, no hardcoded secrets
+2. **Security**: No hardcoded secrets
 3. **Documentation**: Reference source files, single source of truth
 4. **Docker**: Multi-stage builds, consistent naming
 5. **Development**: Local-first, containerized, reproducible
@@ -423,9 +407,9 @@ and authorization middleware integration.
 #### Bug Fix with Context
 
 ```bash
-fix: resolve Vault connection timeout in development
+fix: resolve database connection timeout in development
 
-The Vault health check was failing on slower machines due to
+The database health check was failing on slower machines due to
 insufficient timeout values. Increased timeouts and improved
 error handling for better development experience.
 
@@ -491,7 +475,7 @@ feat: add user validation, fix typo, update README
 ```bash
 # Feature branches
 feat/user-authentication
-feat/vault-integration
+feat/project-management
 feat/docker-modernization
 
 # Bug fix branches
@@ -609,7 +593,7 @@ Based on commit type, determine version increment:
   - Added complete development guidelines in `.github/copilot-instructions.md`
   - Includes Go coding standards with clean architecture patterns
   - Provides Docker multi-stage build conventions and naming standards
-  - Documents security guidelines for environment variables and Vault integration
+  - Documents security guidelines for environment variables
   - Establishes documentation standards following single source of truth principle
   - Defines comprehensive Git commit best practices with conventional commits
   - Includes pre-commit checklist and Git hooks examples
@@ -764,7 +748,6 @@ Closes #urgent-security-issue"
 git tag -a v1.2.0 -m "Release version 1.2.0
 
 - Added user authentication with Clerk
-- Implemented Vault integration
 - Updated Docker configuration
 - Various bug fixes and improvements"
 ```

@@ -54,40 +54,9 @@ jobs:
       - name: Install Node dependencies
         run: npm install
 
-      - name: Check Vault connectivity
-        env:
-          VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
-          VAULT_TOKEN: ${{ secrets.VAULT_TOKEN }}
-        run: |
-          echo "🔐 Checking Vault connectivity..."
-          if [ -z "$VAULT_ADDR" ] || [ -z "$VAULT_TOKEN" ]; then
-            echo "❌ VAULT_ADDR or VAULT_TOKEN not configured in GitHub Secrets"
-            echo "⚠️  Running tests without Vault integration"
-            echo "USE_VAULT=false" >> $GITHUB_ENV
-          else
-            # Test Vault connection
-            curl -H "X-Vault-Token: $VAULT_TOKEN" \
-                 -X GET \
-                 "$VAULT_ADDR/v1/sys/health" \
-                 --fail --silent --show-error || {
-              echo "❌ Cannot connect to Vault at $VAULT_ADDR"
-              echo "⚠️  Running tests without Vault integration"
-              echo "USE_VAULT=false" >> $GITHUB_ENV
-              exit 0
-            }
-            echo "✅ Vault is accessible"
-            echo "USE_VAULT=true" >> $GITHUB_ENV
-          fi
-
-      - name: Run Go tests (with or without Vault)
+      - name: Run Go tests
         working-directory: ./backend
         env:
-          # Vault configuration (se disponibile)
-          VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
-          VAULT_TOKEN: ${{ secrets.VAULT_TOKEN }}
-          VAULT_MOUNT: thothix
-
-          # Fallback environment variables (se Vault non è disponibile)
           DB_USER: ${{ secrets.DB_USER || 'postgres' }}
           DB_PASSWORD: ${{ secrets.DB_PASSWORD || 'postgres' }}
           DB_NAME: ${{ secrets.DB_NAME || 'thothix_test' }}
@@ -95,12 +64,8 @@ jobs:
           DB_PORT: ${{ secrets.DB_PORT || '5432' }}
           CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY || 'sk_test_github_actions_key' }}
           CLERK_WEBHOOK_SECRET: ${{ secrets.CLERK_WEBHOOK_SECRET || 'whsec_test_github_actions_secret' }}
-
-          # App settings
           ENVIRONMENT: test
-        run: |
-          echo "🧪 Running Go tests (USE_VAULT=$USE_VAULT)..."
-          go test -v ./... -timeout=10m
+        run: go test -v ./... -timeout=10m
 
       - name: Build Go application
         working-directory: ./backend

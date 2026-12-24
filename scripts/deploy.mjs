@@ -24,19 +24,17 @@ Usage: zx scripts/deploy.mjs [env] [command] [options]
 Environments:
   dev      - Development environment (.env)
   staging  - Staging environment (.env.staging)
-  prod     - Production environment (.env.prod) with Vault
+  prod     - Production environment (.env.prod)
 
 Commands:
   up       - Start services
   down     - Stop services
   logs     - Show logs [service_name]
   status   - Show container status
-  vault    - Vault commands (init, ui, status)
 
 Examples:
   zx scripts/deploy.mjs dev up
   zx scripts/deploy.mjs prod logs backend
-  zx scripts/deploy.mjs dev vault ui
   npm run dev              # Via NPM script
   npm run staging          # Via NPM script
 `
@@ -85,7 +83,7 @@ const dockerCompose = async (args) => {
 switch (cmd) {
   case 'up':
     echo`📦 Starting ${env} environment...`
-    await dockerCompose(['up', '-d', '--build'])
+    await dockerCompose(['up', '-d', '--build', '--remove-orphans'])
     echo`✅ ${env} environment started successfully`
     echo`🔍 Container status:`
     await dockerCompose(['ps'])
@@ -93,7 +91,7 @@ switch (cmd) {
 
   case 'down':
     echo`🛑 Stopping ${env} environment...`
-    await dockerCompose(['down'])
+    await dockerCompose(['down', '--remove-orphans'])
     echo`✅ ${env} environment stopped`
     break
 
@@ -115,41 +113,9 @@ switch (cmd) {
     await $`docker stats --no-stream --format "table {{.Name}}\\t{{.CPUPerc}}\\t{{.MemUsage}}"`
     break
 
-  case 'vault':
-    await handleVaultCommand(opt, dockerCompose, config.envFile)
-    break
-
   default:
-    echo`❌ Invalid command: ${cmd}. Use: up, down, logs, status, vault`
+    echo`❌ Invalid command: ${cmd}. Use: up, down, logs, status`
     process.exit(1)
-}
-
-// Vault command handler
-async function handleVaultCommand(vaultCmd, dockerCompose, envFile) {
-  switch (vaultCmd) {
-    case 'init':
-      echo`🔐 Initializing Vault...`
-      await dockerCompose(['exec', 'vault', 'vault', 'operator', 'init'])
-      break
-
-    case 'ui':
-      echo`🌐 Opening Vault UI...`
-      // Read VAULT_ADDR from env file
-      const envContent = await fs.readFile(envFile, 'utf8')
-      const vaultAddrMatch = envContent.match(/VAULT_ADDR=(.+)/)
-      const vaultAddr = vaultAddrMatch ? vaultAddrMatch[1].replace(/"/g, '') : 'http://localhost:8200'
-      echo`Vault UI available at: ${vaultAddr}/ui`
-      break
-
-    case 'status':
-      echo`🔍 Vault status:`
-      await dockerCompose(['exec', 'vault', 'vault', 'status'])
-      break
-
-    default:
-      echo`❌ Invalid vault command. Use: init, ui, status`
-      process.exit(1)
-  }
 }
 
 echo`🎉 Operation completed successfully!`

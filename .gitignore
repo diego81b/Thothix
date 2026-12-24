@@ -25,17 +25,7 @@ go.work
 .env.production
 .env.prod
 .env.staging
-.env.vault
 .env.*.local
-
-# Vault secrets and data - NEVER commit!
-vault/data/
-vault/logs/
-*.vault_token
-
-# Temporary files from vault script
-tmp-*-secrets.json
-tmp-*-policy.hcl
 
 # Database
 *.db
@@ -168,5 +158,4 @@ backend/thothix-backend.exe
 backend/vendor/
 
 # Go modules
-backend/go.sum
 .kairos/

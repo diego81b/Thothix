@@ -8,14 +8,13 @@
 - [CI/CD Strategy](#cicd-strategy)
 - [Local Development](#local-development)
 - [Troubleshooting](#troubleshooting)
-- [Vault Integration](#vault-integration)
 - [Best Practices](#best-practices)
 
 ## Overview
 
 This project uses GitHub Actions for CI/CD with a focus on:
 - Fast feedback through optimized workflows
-- Flexible secret management (Vault + GitHub Secrets)
+- Secret management through GitHub Secrets
 - Environment alignment between local and CI
 - Simplified maintenance and debugging
 
@@ -34,16 +33,9 @@ All CI/CD workflows are configured to match your local environment:
 
 ## GitHub Secrets Configuration
 
-### Vault Configuration (Recommended for Production)
+### Test Environment Variables
 
-If you have a Vault instance deployed in the cloud:
-
-- `VAULT_ADDR`: The URL of your Vault server (e.g., `https://vault.yourcompany.com`)
-- `VAULT_TOKEN`: A valid Vault token with read access to the `thothix` mount
-
-### Fallback Environment Variables
-
-If Vault is not available, configure these GitHub Secrets:
+The test step reads these GitHub Secrets:
 
 - `DB_USER`: Database username (default: `postgres`)
 - `DB_PASSWORD`: Database password (default: `postgres`)
@@ -71,11 +63,10 @@ If Vault is not available, configure these GitHub Secrets:
 - Go tests with testcontainers (PostgreSQL)
 - Go linting with golangci-lint
 - npm scripts validation
-- Vault connectivity check
-- Automatic fallback to GitHub Secrets
+- Default test values when a secret is not set
 
 **Jobs**:
-- `go-tests`: Tests with Vault or fallback secrets
+- `go-tests`: Tests with GitHub Secrets or default values
 - `go-lint`: Code quality validation
 - `scripts-validation`: npm scripts verification
 
@@ -168,18 +159,7 @@ npm run pre-commit:full
 
 ### Secret Management Options
 
-#### Option 1: Use Local Vault (Recommended)
-```bash
-# Start Vault in dev mode
-npm run vault:start
-
-# Initialize with your secrets
-npm run vault:init
-
-# Your application reads from Vault
-```
-
-#### Option 2: Use .env File
+#### Option 1: Use .env File
 Create a `.env` file from the template:
 ```bash
 cp .env.example .env
@@ -188,7 +168,7 @@ cp .env.example .env
 
 **Note**: The `.env` file is in `.gitignore` and never committed.
 
-#### Option 3: Export Environment Variables
+#### Option 2: Export Environment Variables
 ```bash
 export DB_HOST=localhost
 export DB_USER=postgres
@@ -221,13 +201,6 @@ npm run pre-commit:full
 
 ### Common Issues
 
-#### Vault Connection Issues
-**Symptoms**: "Cannot connect to Vault" in CI logs
-**Solutions**:
-1. Verify `VAULT_ADDR` is correct and accessible
-2. Check `VAULT_TOKEN` has required permissions
-3. Ensure Vault allows connections from GitHub IPs
-
 #### Node.js Version Mismatch
 **Symptoms**: CI fails with compatibility errors
 **Solution**: Update local Node.js to v22.13.0+
@@ -247,66 +220,16 @@ npm run pre-commit:full
 **Symptoms**: npm commands timeout or fail
 **Solution**: Run `npm run pre-commit:full` locally first
 
-## Vault Integration
-
-### Production Setup
-
-For production environments with Vault:
-
-1. Deploy Vault to your cloud provider
-2. Configure the `thothix` mount path with KV v2 engine
-3. Store secrets under the path `secret/data/thothix`
-4. Create a token with appropriate policies
-5. Configure `VAULT_ADDR` and `VAULT_TOKEN` in GitHub Secrets
-
-#### Example Vault Policy
-```hcl
-path "secret/data/thothix" {
-  capabilities = ["read"]
-}
-
-path "secret/metadata/thothix" {
-  capabilities = ["read"]
-}
-```
-
-### CI/CD Behavior
-
-The GitHub Actions workflow automatically:
-
-1. **Checks Vault connectivity** - Tests if `VAULT_ADDR` and `VAULT_TOKEN` work
-2. **Uses Vault if available** - Reads secrets from Vault mount
-3. **Falls back gracefully** - Uses GitHub Secrets if Vault unavailable
-4. **Shows clear status** - Logs whether Vault is being used
-
-You'll see in CI logs:
-- ✅ Vault is accessible
-- ⚠️ Running tests without Vault integration
-
-### Development Workflow
-
-```bash
-# For Vault users
-npm run vault:start     # Start local Vault
-npm run vault:init      # Initialize secrets
-npm run dev            # Start development
-
-# For .env users
-cp .env.example .env   # Create local config
-# Edit .env with your values
-npm run dev           # Start development
-```
-
 ## Best Practices
 
 ### Development
 1. **Test locally first**: Use `npm run pre-commit` before pushing
 2. **Keep versions aligned**: Local environment should match CI
 3. **Use templates**: Copy from `.env.example` for local setup
-4. **Choose your secret strategy**: Vault for production, .env for development
+4. **Choose your secret strategy**: GitHub Secrets for CI, .env for development
 
 ### CI/CD
-1. **Configure secrets properly**: Either Vault or GitHub Secrets
+1. **Configure secrets properly**: Use GitHub Secrets
 2. **Monitor workflows**: Check Actions tab for failures
 3. **Use debug workflow**: For persistent CI issues
 4. **Review logs**: Always check failure details
@@ -319,10 +242,9 @@ When updating versions:
 4. Test locally with npm scripts
 
 ### Security
-1. **Never commit secrets**: Use `.gitignore` and Vault
-2. **Use Vault for production**: More secure than env vars
-3. **Rotate tokens regularly**: Update GitHub Secrets when needed
-4. **Review secret access**: Ensure minimal required permissions
+1. **Never commit secrets**: Keep them in files listed in `.gitignore`
+2. **Rotate tokens regularly**: Update GitHub Secrets when needed
+3. **Review secret access**: Ensure minimal required permissions
 
 ---
 

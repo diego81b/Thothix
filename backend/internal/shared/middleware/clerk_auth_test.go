@@ -188,7 +188,7 @@ func TestClerkWebhookHandlerCapsBodyAtOneMegabyte(t *testing.T) {
 func serveSignedWebhook(secret string, signingKey []byte, payload string) (*httptest.ResponseRecorder, bool, int) {
 	now := time.Now().Unix()
 	mac := hmac.New(sha256.New, signingKey)
-	mac.Write([]byte(fmt.Sprintf("%d.%s", now, payload)))
+	_, _ = fmt.Fprintf(mac, "%d.%s", now, payload)
 
 	ran := false
 	router := gin.New()

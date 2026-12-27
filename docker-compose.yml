@@ -4,7 +4,7 @@ services:
       context: .
       dockerfile: Dockerfile.postgres
       target: dev
-    image: thothix/postgres:17.5-thothix1.0-dev
+    image: thothix/postgres:17.12-thothix1.0-dev
     container_name: thothix-postgres-dev
     restart: unless-stopped
     environment:

@@ -6,7 +6,7 @@ This file provides coding guidelines and best practices for GitHub Copilot when 
 
 ### Technology Stack
 
-- **Backend**: Go 1.21+ with Gin framework
+- **Backend**: Go 1.27.5 with Gin framework
 - **Database**: PostgreSQL 17
 - **Authentication**: Clerk
 - **Containerization**: Docker with multi-stage builds

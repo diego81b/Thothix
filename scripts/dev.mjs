@@ -36,6 +36,21 @@ const format = async () => {
 	echo`✅ Formatting completed`;
 };
 
+const checkLinterVersion = async () => {
+	const normalize = (version) => version.trim().replace(/^v/, '');
+	const pinned = normalize(
+		fs.readFileSync('.golangci-lint-version', 'utf8'),
+	);
+	const result = await $`golangci-lint version --short`.nothrow();
+	const installed = result.exitCode === 0 ? normalize(result.stdout) : '';
+
+	if (installed === pinned) return;
+
+	echo`❌ golangci-lint ${pinned} required, found: ${installed || 'none (not installed, or v1)'}`;
+	echo`Install it with: go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v${pinned}`;
+	process.exit(1);
+};
+
 const lint = async () => {
 	echo`🔍 Running golangci-lint...`;
 	// Ensure we start from the project root and go to backend
@@ -47,6 +62,7 @@ const lint = async () => {
 		}
 	}
 	await cd('./backend');
+	await checkLinterVersion();
 	try {
 		await $`golangci-lint run --timeout=3m`;
 		echo`✅ Linting passed`;
@@ -525,6 +541,7 @@ const getTestConfig = (testType) => {
 			for (const domain of knownDomains) {
 				integrationPatterns.push(`./internal/${domain}/service`);
 			}
+			integrationPatterns.push('./internal/shared/testing');
 
 			return {
 				patterns: integrationPatterns,

@@ -4,7 +4,7 @@ services:
       context: .
       dockerfile: Dockerfile.postgres
       target: prod
-    image: thothix/postgres:17.5-thothix1.0-prod
+    image: thothix/postgres:17.12-thothix1.0-prod
     container_name: thothix-postgres-prod
     environment:
       POSTGRES_PASSWORD: ${DB_PASSWORD}

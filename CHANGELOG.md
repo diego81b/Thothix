@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### **chore: update Go and PostgreSQL and repair CI**
+
+- The project now requires Go 1.27.5 and runs PostgreSQL 17.12 in development, tests and CI. Existing 17.5 data volumes stay readable.
+- `npm run lint` and the pre-commit scripts now require golangci-lint 2.16.0 exactly. Install it with `go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0`.
+- A new database now gets the `uuid-ossp`, `pg_trgm` and `unaccent` extensions in the configured database. Existing volumes are not changed.
+- CI builds the API image from the correct Dockerfile, prints gosec findings in the job log, fails if gosec writes no report, and waits for a healthy stack before calling `/health`.
+- Existing installations: install Go 1.27.5 and golangci-lint 2.16.0 before running the checks. `go install` overwrites the golangci-lint binary in your Go bin directory, which other projects on the same machine may use. Existing database volumes keep their data and do not get the new extensions; the API code does not use them.
+
 ### **chore: remove HashiCorp Vault and ngrok from the development environment**
 
 - `npm run dev` now starts only the database and API containers. The API takes its settings from `.env`.

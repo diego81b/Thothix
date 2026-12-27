@@ -19,7 +19,7 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Environment Info
         run: |
@@ -44,7 +44,7 @@ jobs:
           fi
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '22'
 
@@ -65,9 +65,10 @@ jobs:
 
       - name: Set up Go
         if: inputs.debug_level == 'detailed' || inputs.debug_level == 'full'
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v7
         with:
-          go-version: '1.24.3'
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
 
       - name: Debug Go Installation
         if: inputs.debug_level == 'detailed' || inputs.debug_level == 'full'
@@ -89,7 +90,7 @@ jobs:
               cd backend && go mod download || echo "go mod download failed"
 
               echo "=== Installing swag CLI ==="
-              go install github.com/swaggo/swag/cmd/swag@latest || echo "swag install failed"
+              go install "github.com/swaggo/swag/cmd/swag@$(go list -m -f '{{.Version}}' github.com/swaggo/swag)" || echo "swag install failed"
 
               echo "=== Generating Swagger docs ==="
               swag init || echo "swag init failed"

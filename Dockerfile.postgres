@@ -1,8 +1,5 @@
 # Dockerfile per PostgreSQL personalizzato per Thothix
-FROM postgres:17.5-alpine AS base
-
-# Installazione di estensioni PostgreSQL utili (opzionale)
-RUN apk add --no-cache postgresql-contrib
+FROM postgres:17.12-alpine AS base
 
 # Copia script di inizializzazione personalizzati
 COPY ./db-init/ /docker-entrypoint-initdb.d/
@@ -19,12 +16,12 @@ FROM base AS dev
 # Metadata dell'immagine per sviluppo
 LABEL org.opencontainers.image.title="Thothix PostgreSQL Database (Development)"
 LABEL org.opencontainers.image.description="Database PostgreSQL personalizzato per la piattaforma Thothix - Development Environment"
-LABEL org.opencontainers.image.version="17.5-thothix1.0-dev"
+LABEL org.opencontainers.image.version="17.12-thothix1.0-dev"
 LABEL org.opencontainers.image.vendor="Thothix"
 LABEL org.opencontainers.image.authors="Thothix Team"
 LABEL org.opencontainers.image.source="https://github.com/thothix/thothix"
 LABEL org.opencontainers.image.documentation="https://docs.thothix.com"
-LABEL org.opencontainers.image.base.name="postgres:17.5-alpine"
+LABEL org.opencontainers.image.base.name="postgres:17.12-alpine"
 
 # Target per produzione
 FROM base AS prod
@@ -32,9 +29,9 @@ FROM base AS prod
 # Metadata dell'immagine per produzione
 LABEL org.opencontainers.image.title="Thothix PostgreSQL Database (Production)"
 LABEL org.opencontainers.image.description="Database PostgreSQL personalizzato per la piattaforma Thothix - Production Environment"
-LABEL org.opencontainers.image.version="17.5-thothix1.0-prod"
+LABEL org.opencontainers.image.version="17.12-thothix1.0-prod"
 LABEL org.opencontainers.image.vendor="Thothix"
 LABEL org.opencontainers.image.authors="Thothix Team"
 LABEL org.opencontainers.image.source="https://github.com/thothix/thothix"
 LABEL org.opencontainers.image.documentation="https://docs.thothix.com"
-LABEL org.opencontainers.image.base.name="postgres:17.5-alpine"
+LABEL org.opencontainers.image.base.name="postgres:17.12-alpine"

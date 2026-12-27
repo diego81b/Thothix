@@ -99,6 +99,7 @@ const format = async () => {
 const lint = async () => {
   echo`🔍 Running golangci-lint...`
   await cd('backend')
+  await checkLinterVersion()
   await $`golangci-lint run --timeout=3m`
   echo`✅ Linting passed`
 }

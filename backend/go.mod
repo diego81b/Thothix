@@ -1,8 +1,6 @@
 module thothix-backend
 
-go 1.23.0
-
-toolchain go1.24.3
+go 1.27.5
 
 require (
 	github.com/clerk/clerk-sdk-go/v2 v2.3.1

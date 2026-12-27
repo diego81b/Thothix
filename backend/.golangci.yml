@@ -1,89 +1,77 @@
 # yaml-language-server: $schema=https://json.schemastore.org/golangci-lint.json
-# golangci-lint configuration for Thothix backend
-
+version: "2"
 run:
-  timeout: 5m
   tests: true
-
 linters:
   enable:
-  - gofmt
-  - govet
-  - errcheck
-  - staticcheck
-  - unused
-  - gosimple
-  - ineffassign
-  - typecheck
-  - gosec
-  - misspell
-  - gocritic
-  - revive
-  - gocyclo
-  disable:
-  - goimports # Disabled to prevent conflicts with manual formatting
-  - gofumpt # Disabled to prevent constant formatting complaints
-
-linters-settings:
-  gosec:
-    excludes:
-    - "G204" # Subprocess launched with variable
-    - "G301" # Poor file permissions used when creating a directory
-    - "G302" # Poor file permissions used when creating file or using chmod
-  gocritic:
-    enabled-tags:
-    - diagnostic
-    - style
-    disabled-checks:
-    - unnamedResult
-    - hugeParam
-    - rangeValCopy # Allow copying in range loops for readability
-    - ifElseChain # Allow if-else chains when they're clear
-
-  gocyclo:
-    min-complexity: 20 # Increased from 15 to 20
-
-  revive:
-    rules:
-    - name: exported
-      disabled: false
-
-  gofmt:
-    simplify: true
-
-  errcheck:
-    exclude-functions:
-    - fmt.Fprintf
-    - fmt.Printf
-    - fmt.Print
-
-  staticcheck:
-    checks: [ "all" ]
-
-  govet:
-    disable:
-    - fieldalignment # Disable field alignment checks for flexibility
-
-issues:
-  exclude-rules:
-  # Exclude some linters from running on test files
-  - path: _test\.go
-    linters:
-    - gosec
     - gocritic
     - gocyclo
-    - errcheck
-  # Exclude specific issues in generated files
-  - path: docs/
-    linters:
-    - all
-  # Exclude gofumpt issues in specific files that are hard to format
-  - path: internal/database/database.go
-    linters:
-    - gofumpt
-  # Allow higher complexity in auth handlers (complex business logic)
-  - path: internal/handlers/auth.go
-    linters:
-    - gocyclo
+    - gosec
+    - misspell
+    - revive
+  settings:
+    errcheck:
+      exclude-functions:
+        - fmt.Fprintf
+        - fmt.Printf
+        - fmt.Print
+    gocritic:
+      disabled-checks:
+        - unnamedResult
+        - ifElseChain
+      enabled-tags:
+        - diagnostic
+        - style
+    gocyclo:
+      min-complexity: 20
+    gosec:
+      excludes:
+        - G204 # subprocess launched with a variable
+        - G301 # permissions when creating a directory
+        - G302 # permissions on file creation or chmod
+    govet:
+      disable:
+        - fieldalignment
+    revive:
+      rules:
+        - name: exported
+          disabled: false
+    staticcheck:
+      checks:
+        - all
+  exclusions:
+    generated: lax
+    presets:
+      - comments
+      - common-false-positives
+      - legacy
+      - std-error-handling
+    rules:
+      - linters:
+          - errcheck
+          - gocritic
+          - gocyclo
+          - gosec
+        path: _test\.go
+      - linters:
+          - all
+        path: docs/
+    paths:
+      - third_party$
+      - builtin$
+      - examples$
+issues:
   max-issues-per-linter: 0
   max-same-issues: 0
+formatters:
+  enable:
+    - gofmt
+  settings:
+    gofmt:
+      simplify: true
+  exclusions:
+    generated: lax
+    paths:
+      - third_party$
+      - builtin$
+      - examples$

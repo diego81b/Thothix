@@ -1,8 +1,8 @@
 # Thothix Messaging Platform
 
 [![Docker](https://img.shields.io/badge/Docker-Ready-blue?style=flat&logo=docker)](https://docker.com)
-[![Go](https://img.shields.io/badge/Go-1.23-blue?style=flat&logo=go)](https://golang.org)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15-blue?style=flat&logo=postgresql)](https://postgresql.org)
+[![Go](https://img.shields.io/badge/Go-1.27.5-blue?style=flat&logo=go)](https://golang.org)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17.12-blue?style=flat&logo=postgresql)](https://postgresql.org)
 
 Thothix is a modern enterprise messaging platform that enables project management, group chats, and private 1:1 conversations. Built with containerized microservices architecture.
 
@@ -40,7 +40,7 @@ cd Thothix
 
 - **Frontend**: Vue.js 3 + Nuxt.js + Nuxt UI
 - **Backend**: Go + Gin Framework + GORM
-- **Database**: PostgreSQL 15
+- **Database**: PostgreSQL 17.12
 - **File Storage**: MinIO (S3-compatible)
 - **Orchestration**: Kubernetes
 - **Containerization**: Docker
@@ -225,12 +225,12 @@ docker images | findstr thothix
 # Push al registry (quando configurato)
 docker push thothix/api:1.0.0-dev
 docker push thothix/api:1.0.0-prod
-docker push thothix/postgres:17.5-thothix1.0-dev
-docker push thothix/postgres:17.5-thothix1.0-prod
+docker push thothix/postgres:17.12-thothix1.0-dev
+docker push thothix/postgres:17.12-thothix1.0-prod
 
 # Inspect metadata delle immagini
 docker inspect thothix/api:1.0.0-dev --format="{{json .Config.Labels}}"
-docker inspect thothix/postgres:17.5-thothix1.0-prod --format="{{json .Config.Labels}}"
+docker inspect thothix/postgres:17.12-thothix1.0-prod --format="{{json .Config.Labels}}"
 ```
 
 ### Build e deployment immagini
@@ -250,7 +250,7 @@ docker tag thothix/api:1.0.0  thothix/api:latest
 
 # Pubblica su registry (se configurato)
 docker push thothix/api:1.0.0
-docker push thothix/postgres:17.5-thothix1.0
+docker push thothix/postgres:17.12-thothix1.0
 ```
 
 ### Aggiornamento Swagger

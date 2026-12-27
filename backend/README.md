@@ -1,12 +1,12 @@
 # 🚀 Thothix Backend - Go API
 
-[![Go](https://img.shields.io/badge/Go-1.23-blue?style=flat&logo=go)](https://golang.org) [![Gin](https://img.shields.io/badge/Gin-Web_Framework-green?style=flat)](https://github.com/gin-gonic/gin) [![GORM](https://img.shields.io/badge/GORM-ORM-yellow?style=flat)](https://gorm.io)
+[![Go](https://img.shields.io/badge/Go-1.27.5-blue?style=flat&logo=go)](https://golang.org) [![Gin](https://img.shields.io/badge/Gin-Web_Framework-green?style=flat)](https://github.com/gin-gonic/gin) [![GORM](https://img.shields.io/badge/GORM-ORM-yellow?style=flat)](https://gorm.io)
 
 Modern Go REST API with **Vertical Slice Architecture**, Gin framework, GORM ORM, PostgreSQL, and Clerk authentication.
 
 ## 🏗️ Architecture
 
-**Tech Stack**: Gin • GORM v2 • PostgreSQL 15 • Clerk Auth • Swagger/OpenAPI • Docker
+**Tech Stack**: Gin • GORM v2 • PostgreSQL 17.12 • Clerk Auth • Swagger/OpenAPI • Docker
 
 **Vertical Slice Architecture**: Domain-driven organization with business features as independent slices, each containing their complete stack from handlers to data access.
 
@@ -279,8 +279,8 @@ func (s *SomeService) Validate(req *SomeRequest) []dto.Error {
 
 ### Prerequisites
 
-- Go 1.21+
-- PostgreSQL 15+ (or Docker)
+- Go 1.27.5+
+- PostgreSQL 17.12 (or Docker)
 - Node.js 16+ (for automation scripts)
 
 ### Local Development
@@ -651,7 +651,7 @@ npx zx scripts/db-verify.mjs has-field users system_role
 
 ```bash
 # Install swag
-go install github.com/swaggo/swag/cmd/swag@latest
+go install github.com/swaggo/swag/cmd/swag@v1.16.3
 
 # Generate Swagger docs
 cd backend
@@ -757,8 +757,8 @@ go mod tidy
 
 # Install development tools
 go install mvdan.cc/gofumpt@latest
-go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
-go install github.com/swaggo/swag/cmd/swag@latest
+go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
+go install github.com/swaggo/swag/cmd/swag@v1.16.3
 ```
 
 ### Development Workflow

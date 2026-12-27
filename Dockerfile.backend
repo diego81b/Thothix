@@ -1,5 +1,5 @@
 # Base stage per condividere la build
-FROM golang:1.23-alpine AS base
+FROM golang:1.27.5-alpine AS base
 
 WORKDIR /app
 
@@ -34,7 +34,7 @@ LABEL org.opencontainers.image.vendor="Thothix"
 LABEL org.opencontainers.image.authors="Thothix Team"
 LABEL org.opencontainers.image.source="https://github.com/thothix/thothix"
 LABEL org.opencontainers.image.documentation="https://docs.thothix.com"
-LABEL org.opencontainers.image.base.name="golang:1.23-alpine"
+LABEL org.opencontainers.image.base.name="golang:1.27.5-alpine"
 
 # Health check per sviluppo
 HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \

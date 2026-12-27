@@ -30,17 +30,19 @@ type PostgresTestContainer struct {
 
 // TestContainerConfig holds configuration for the test container
 type TestContainerConfig struct {
-	Image    string          // PostgreSQL image to use (default: "postgres:15-alpine")
+	Image    string          // PostgreSQL image to use (default: "postgres:17.12-alpine")
 	Database string          // Database name (default: "testdb")
 	Username string          // Username (default: "testuser")
 	Password string          // Password (default: "testpass")
 	LogLevel logger.LogLevel // GORM log level (default: logger.Silent)
+
+	InitScripts []string
 }
 
 // DefaultTestContainerConfig returns a default configuration for test containers
 func DefaultTestContainerConfig() TestContainerConfig {
 	return TestContainerConfig{
-		Image:    "postgres:15-alpine",
+		Image:    "postgres:17.12-alpine",
 		Database: "testdb",
 		Username: "testuser",
 		Password: "testpass",
@@ -67,6 +69,7 @@ func NewPostgresTestContainer(t *testing.T, models []interface{}, config ...Test
 
 	// Start PostgreSQL container
 	postgresContainer, err := postgres.RunContainer(ctx,
+		postgres.WithInitScripts(cfg.InitScripts...),
 		testcontainers.WithImage(cfg.Image),
 		postgres.WithDatabase(cfg.Database),
 		postgres.WithUsername(cfg.Username),

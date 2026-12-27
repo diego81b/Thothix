@@ -60,10 +60,10 @@ Tutti i Dockerfile ora supportano:
 
 ### Immagini Docker
 
-| Servizio    | Development                            | Production                              |
-| ----------- | -------------------------------------- | --------------------------------------- |
-| Backend API | `thothix/api:1.0.0-dev`                | `thothix/api:1.0.0-prod`                |
-| PostgreSQL  | `thothix/postgres:17.5-thothix1.0-dev` | `thothix/postgres:17.5-thothix1.0-prod` |
+| Servizio    | Development                             | Production                               |
+| ----------- | --------------------------------------- | ---------------------------------------- |
+| Backend API | `thothix/api:1.0.0-dev`                 | `thothix/api:1.0.0-prod`                 |
+| PostgreSQL  | `thothix/postgres:17.12-thothix1.0-dev` | `thothix/postgres:17.12-thothix1.0-prod` |
 
 ### Container Names
 

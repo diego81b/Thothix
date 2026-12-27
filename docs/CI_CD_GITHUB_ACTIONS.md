@@ -22,13 +22,14 @@ This project uses GitHub Actions for CI/CD with a focus on:
 
 ### Local Development Environment
 - **Node.js**: v22.13.0+ (matches CI environment)
-- **Go**: v1.24.3+ (matches CI environment)
+- **Go**: v1.27.5+ (matches CI environment)
+- **golangci-lint**: the exact version in `backend/.golangci-lint-version`
 - **npm**: Latest version compatible with Node 22
 
 ### Environment Alignment
 All CI/CD workflows are configured to match your local environment:
 - All workflows use Node.js v22
-- All workflows use Go v1.24.3
+- All workflows read the Go version from `backend/go.mod`
 - Package.json requires Node >=22.0.0
 
 ## GitHub Secrets Configuration
@@ -67,11 +68,10 @@ The test step reads these GitHub Secrets:
 
 **Jobs**:
 - `go-tests`: Tests with GitHub Secrets or default values
-- `go-lint`: Code quality validation
-- `scripts-validation`: npm scripts verification
+- `lint-and-scripts`: `npm run lint` and npm scripts verification
 
 ### 2. **`ci.yml`** - Complete Pipeline 🔄
-**Trigger**: Push/PR to `main` or `dev`
+**Trigger**: Push to `main` or `dev`, PR to `main`
 **Duration**: 10-15 minutes
 **Purpose**: Comprehensive testing and building
 
@@ -80,6 +80,12 @@ The test step reads these GitHub Secrets:
 - Docker image creation
 - Security scanning
 - Docker Compose integration tests
+
+**Jobs**:
+- `test-backend`: Go tests and build
+- `build-docker`: API and database images
+- `lint-and-security`: golangci-lint and gosec (the job fails if gosec writes no report; findings alone do not fail it)
+- `docker-compose-test`: starts the stack and calls `/health`
 
 ### 3. **`auto-version-bump.yml`** - Versioning 📦
 **Trigger**: PR merged to `main`
@@ -207,7 +213,7 @@ npm run pre-commit:full
 
 #### Go Version Mismatch
 **Symptoms**: Go build/test failures in CI
-**Solution**: Update local Go to v1.24.3+
+**Solution**: Update local Go to v1.27.5+
 
 #### Missing Secrets
 **Symptoms**: Tests fail due to missing configuration
@@ -235,11 +241,18 @@ npm run pre-commit:full
 4. **Review logs**: Always check failure details
 
 ### Maintenance
-When updating versions:
-1. Update all workflow files consistently
-2. Update package.json engines field
-3. Update this documentation
-4. Test locally with npm scripts
+Where each version is set:
+
+| Tool | Where to change it |
+|------|--------------------|
+| Go | `go` line in `backend/go.mod` (the workflows read it) and the `golang` tag in `Dockerfile.backend`, always together |
+| golangci-lint | `backend/.golangci-lint-version` (read by the workflows and by `npm run lint`) |
+| swag | `backend/go.mod` |
+| gosec | `.github/workflows/ci.yml` |
+| PostgreSQL | `Dockerfile.postgres`, both Compose files, `ci.yml` and `backend/internal/shared/testing/testcontainers.go` |
+| Node.js | the workflow files and the `engines` field in `package.json` |
+
+Then update this documentation and test locally with the npm scripts.
 
 ### Security
 1. **Never commit secrets**: Keep them in files listed in `.gitignore`

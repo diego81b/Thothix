@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### **fix: reject invalid sign-in tokens and unconfigured webhooks**
+
+- Protected API routes now answer `401` with `Invalid or expired token` to a token that Clerk rejects, and do not run the request.
+- The Clerk webhook now rejects every request with `401` when its secret is not configured.
+- The Clerk webhook now rejects a request body larger than 1 MB with `400`.
+
 ### **chore: update Go and PostgreSQL and repair CI**
 
 - The project now requires Go 1.27.5 and runs PostgreSQL 17.12 in development, tests and CI. Existing 17.5 data volumes stay readable.

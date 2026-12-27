@@ -27,8 +27,12 @@ func ClerkAuthSDK(clerkSecretKey string) gin.HandlerFunc {
 	clerkMiddleware := clerkhttp.WithHeaderAuthorization()
 
 	return func(c *gin.Context) {
+		verified := false
+
 		// Convert Gin context to standard HTTP handler format
 		wrapped := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			verified = true
+
 			// Extract session claims that were verified by Clerk middleware
 			claims, ok := clerk.SessionClaimsFromContext(r.Context())
 			if !ok {
@@ -96,6 +100,10 @@ func ClerkAuthSDK(clerkSecretKey string) gin.HandlerFunc {
 		// Apply the Clerk middleware, then our wrapped handler
 		handler := clerkMiddleware(wrapped)
 		handler.ServeHTTP(c.Writer, c.Request)
+
+		if !verified {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Invalid or expired token"})
+		}
 	}
 }
 
@@ -168,9 +176,10 @@ func ClerkWebhookHandler(webhookSecret string) gin.HandlerFunc {
 		}
 
 		// Read request body
+		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 1<<20)
 		body, err := c.GetRawData()
 		if err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{
+			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{
 				"error":   "Failed to read request body",
 				"details": err.Error(),
 			})
@@ -179,7 +188,7 @@ func ClerkWebhookHandler(webhookSecret string) gin.HandlerFunc {
 
 		// Verify webhook signature using Svix algorithm
 		if !verifyWebhookSignature(body, signature, timestamp, webhookSecret) {
-			c.JSON(http.StatusUnauthorized, gin.H{
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
 				"error": "Invalid webhook signature",
 			})
 			return
@@ -233,7 +242,7 @@ func verifyWebhookSignature(payload []byte, signature, timestamp, secret string)
 
 	// Decode the base64-encoded secret
 	secretBytes, err := base64.StdEncoding.DecodeString(secret)
-	if err != nil {
+	if err != nil || len(secretBytes) == 0 {
 		return false
 	}
 

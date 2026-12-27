@@ -57,6 +57,7 @@ func Setup(db *gorm.DB, cfg *config.Config) *gin.Engine {
 	// Protected routes con Clerk SDK Auth
 	protected := v1.Group("/")
 	protected.Use(sharedMiddleware.ClerkAuthSDK(cfg.ClerkSecretKey))
+	protected.Use(sharedMiddleware.RejectDisabledUser(db))
 	protected.Use(sharedMiddleware.SetUserContext()) // Add user context for GORM hooks
 
 	// Auth routes (sync with Clerk)

@@ -65,11 +65,10 @@ func (c *Channel) LoadIsPrivate(db *gorm.DB) error {
 ```go
 type Channel struct {
     BaseModel
-    Name      string      `json:"name"`
-    ProjectID string      `json:"project_id"`
-    Project   Project     `gorm:"foreignKey:ProjectID;references:ID;constraint:OnUpdate:CASCADE,OnDelete:CASCADE" json:"project,omitempty"`
-    Members   []User      `gorm:"many2many:channel_members" json:"members,omitempty"`
-    IsPrivate bool        `json:"is_private" gorm:"-"` // Computed field, not stored in DB
+    Name      string   `json:"name"`
+    ProjectID string   `json:"project_id" gorm:"type:uuid;default:null"`
+    IsPrivate bool     `json:"is_private" gorm:"-"` // Computed field, not stored in DB
+    Project   *Project `gorm:"constraint:OnDelete:RESTRICT" json:"-"`
 }
 ```
 
@@ -78,13 +77,13 @@ type Channel struct {
 ```go
 type Message struct {
     BaseModel
-    SenderID   string   `json:"sender_id"`
-    Sender     User     `gorm:"foreignKey:SenderID;references:ID;constraint:OnUpdate:CASCADE,OnDelete:SET NULL" json:"sender,omitempty"`
-    ChannelID  *string  `json:"channel_id,omitempty"`
-    Channel    *Channel `gorm:"foreignKey:ChannelID;references:ID;constraint:OnUpdate:CASCADE,OnDelete:SET NULL" json:"channel,omitempty"`
-    ReceiverID *string  `json:"receiver_id,omitempty"`
-    Receiver   *User    `gorm:"foreignKey:ReceiverID;references:ID;constraint:OnUpdate:CASCADE,OnDelete:SET NULL" json:"receiver,omitempty"`
+    SenderID   string   `json:"sender_id" gorm:"type:uuid;not null"`
+    ChannelID  *string  `json:"channel_id,omitempty" gorm:"type:uuid"`
+    ReceiverID *string  `json:"receiver_id,omitempty" gorm:"type:uuid"`
     Content    string   `json:"content"`
+    Sender     *User    `gorm:"constraint:OnDelete:RESTRICT" json:"-"`
+    Channel    *Channel `gorm:"constraint:OnDelete:RESTRICT" json:"-"`
+    Receiver   *User    `gorm:"constraint:OnDelete:RESTRICT" json:"-"`
 }
 ```
 

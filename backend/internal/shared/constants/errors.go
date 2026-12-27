@@ -11,6 +11,7 @@ const (
 	// User specific errors
 	UserNotFoundError = "USER_NOT_FOUND"
 	UserExistsError   = "USER_EXISTS"
+	UserDisabledError = "USER_DISABLED"
 
 	// Authorization errors
 	UnauthorizedError = "UNAUTHORIZED"

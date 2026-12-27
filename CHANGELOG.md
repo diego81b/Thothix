@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### **feat: disable users instead of deleting them and enforce data constraints**
+
+- `DELETE /api/v1/users/:id` now disables the user instead of deleting the row: messages, files and memberships stay, and repeating the call succeeds.
+- The API still rejects real Clerk webhook deliveries (issue #31): a user deleted in Clerk must also be disabled with `DELETE /api/v1/users/:id`.
+- A disabled user gets `403` with `User is disabled` on every protected route.
+- `GET`, `PUT` and `DELETE /api/v1/users/:id` answer `404` for an ID that is not a UUID, instead of `500` with the database error text.
+- `GET /api/v1/auth/me` returns the signed-in user once synchronized, instead of failing with `500`.
+- `POST /api/v1/auth/sync` refuses with `403` a new Clerk account that uses the email of a disabled user. That account is not blocked on the other routes. No route enables a user again.
+- The data models now declare references as `uuid` columns with foreign keys that refuse deletion, and allow one membership per user in a project or a channel. A running database does not get these constraints yet.
+- Existing installations: the API does not migrate the schema, so run `ALTER TABLE users ADD COLUMN disabled_at timestamptz;` on your database before updating, otherwise every protected route answers `500`. See `docs/DB_MIGRATION.md`.
+
 ### **feat: restart the API automatically in the Docker development environment**
 
 - `npm run dev` now adds `docker-compose.dev.yml`: the API restarts when you save a Go file, and the API and database ports are published on `127.0.0.1` only.

@@ -2,6 +2,7 @@ package service
 
 import (
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
@@ -265,6 +266,8 @@ func (suite *UserServiceTestSuite) TestDeleteUser_Success() {
 		user.ID = uuid.New().String()
 		err := db.Create(user).Error
 		assert.NoError(suite.T(), err)
+		other := suite.generateUniqueTestUser(testName + "_other")
+		suite.Require().NoError(db.Create(other).Error)
 
 		// Create service with transaction DB
 		service := NewUserService(db)
@@ -274,13 +277,122 @@ func (suite *UserServiceTestSuite) TestDeleteUser_Success() {
 
 		// Assert
 		message := sharedTesting.AssertSuccessWithValue(suite.T(), response.Response)
-		assert.Equal(suite.T(), "User deleted successfully", message)
+		assert.Equal(suite.T(), "User disabled successfully", message)
 
-		// Verify user is deleted
-		var count int64
-		db.Model(&domain.User{}).Where("id = ?", user.ID).Count(&count)
-		assert.Equal(suite.T(), int64(0), count)
+		var disabled domain.User
+		suite.Require().NoError(db.First(&disabled, "id = ?", user.ID).Error)
+		suite.Require().NotNil(disabled.DisabledAt)
+
+		sharedTesting.AssertSuccessWithValue(suite.T(), service.DeleteUser(user.ID).Response)
+		var again domain.User
+		suite.Require().NoError(db.First(&again, "id = ?", user.ID).Error)
+		assert.Equal(suite.T(), disabled.DisabledAt, again.DisabledAt)
+
+		var untouched domain.User
+		suite.Require().NoError(db.First(&untouched, "id = ?", other.ID).Error)
+		assert.Nil(suite.T(), untouched.DisabledAt)
 	})
+}
+
+func (suite *UserServiceTestSuite) TestUserIDNotUUID() {
+	cases := map[string]func(service *UserService){
+		"GetUserByID": func(service *UserService) {
+			response := service.GetUserByID("not-a-uuid")
+			sharedTesting.AssertValidationErrorWithCode(suite.T(), response.Response, "USER_NOT_FOUND")
+		},
+		"UpdateUser": func(service *UserService) {
+			response := service.UpdateUser("not-a-uuid", &usersDto.UpdateUserRequest{})
+			sharedTesting.AssertValidationErrorWithCode(suite.T(), response.Response, "USER_NOT_FOUND")
+		},
+		"DeleteUser": func(service *UserService) {
+			response := service.DeleteUser("not-a-uuid")
+			sharedTesting.AssertValidationErrorWithCode(suite.T(), response.Response, "USER_NOT_FOUND")
+		},
+	}
+
+	for name, write := range cases {
+		suite.Run(name, func() {
+			suite.container.WithTransaction(func(db *gorm.DB) {
+				write(NewUserService(db))
+			})
+		})
+	}
+}
+
+func (suite *UserServiceTestSuite) TestSyncUserFromClerkDisabledEmail() {
+	cases := []struct {
+		name          string
+		disabledEmail string
+		syncClerkID   string
+		syncEmail     string
+		refused       bool
+	}{
+		{"new ID, different case", "Gone@Example.com", "clerk-new", "gone@example.COM", true},
+		{"new ID, empty email", "", "clerk-new", "", false},
+		{"existing user", "gone@example.com", "clerk-active", "gone@example.com", false},
+		{"new ID, email of an active user", "gone@example.com", "clerk-new", "active@example.com", false},
+	}
+
+	for _, tc := range cases {
+		suite.Run(tc.name, func() {
+			suite.container.WithTransaction(func(db *gorm.DB) {
+				disabledAt := time.Now()
+				suite.Require().NoError(db.Create(&domain.User{ClerkID: stringPtr("clerk-gone"), Email: tc.disabledEmail, DisabledAt: &disabledAt}).Error)
+				suite.Require().NoError(db.Create(&domain.User{ClerkID: stringPtr("clerk-active"), Email: "active@example.com"}).Error)
+
+				response := NewUserService(db).SyncUserFromClerk(&usersDto.ClerkUserSyncRequest{ClerkID: tc.syncClerkID, Email: tc.syncEmail})
+
+				if !tc.refused {
+					sharedTesting.AssertSuccessWithValue(suite.T(), response.Response)
+					return
+				}
+				sharedTesting.AssertValidationErrorWithCode(suite.T(), response.Response, "USER_DISABLED")
+				var count int64
+				suite.Require().NoError(db.Model(&domain.User{}).Count(&count).Error)
+				assert.Equal(suite.T(), int64(2), count)
+			})
+		})
+	}
+}
+
+func (suite *UserServiceTestSuite) TestSaveKeepsUserDisabled() {
+	newName := "Renamed"
+	cases := map[string]func(service *UserService, user *domain.User){
+		"UpdateUser": func(service *UserService, user *domain.User) {
+			response := service.UpdateUser(user.ID, &usersDto.UpdateUserRequest{Name: &newName})
+			sharedTesting.AssertSuccessWithValue(suite.T(), response.Response)
+		},
+		"SyncUserFromClerk": func(service *UserService, user *domain.User) {
+			response := service.SyncUserFromClerk(&usersDto.ClerkUserSyncRequest{ClerkID: *user.ClerkID, Name: newName})
+			sharedTesting.AssertSuccessWithValue(suite.T(), response.Response)
+		},
+	}
+
+	for name, write := range cases {
+		suite.Run(name, func() {
+			suite.container.WithTransaction(func(db *gorm.DB) {
+				user := suite.generateUniqueTestUser(name)
+				suite.Require().NoError(db.Create(user).Error)
+
+				const callback = "test:disable_after_read"
+				disabled := false
+				suite.Require().NoError(db.Callback().Query().After("gorm:query").Register(callback, func(tx *gorm.DB) {
+					if !disabled {
+						disabled = true
+						_ = tx.AddError(tx.Session(&gorm.Session{NewDB: true}).Exec("UPDATE users SET disabled_at = now() WHERE id = ?", user.ID).Error)
+					}
+				}))
+				defer func() { suite.Require().NoError(db.Callback().Query().Remove(callback)) }()
+
+				write(NewUserService(db), user)
+
+				var stored domain.User
+				suite.Require().NoError(db.First(&stored, "id = ?", user.ID).Error)
+				assert.Equal(suite.T(), newName, stored.Name)
+				assert.NotNil(suite.T(), stored.DisabledAt)
+			})
+		})
+	}
 }
 
 func (suite *UserServiceTestSuite) TestSyncUserFromClerk_NewUser() {

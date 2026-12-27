@@ -7,6 +7,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
+	"thothix-backend/internal/shared/constants"
 	"thothix-backend/internal/shared/dto"
 	sharedMiddleware "thothix-backend/internal/shared/middleware"
 	usersDto "thothix-backend/internal/users/dto"
@@ -40,6 +41,7 @@ func NewAuthHandler(db *gorm.DB) *AuthHandler {
 // @Success 200 {object} usersDto.UserDto
 // @Success 201 {object} usersDto.UserDto
 // @Failure 400 {object} dto.ErrorViewModel
+// @Failure 403 {object} dto.ErrorViewModel
 // @Failure 500 {object} dto.ErrorViewModel
 // @Router /api/v1/auth/sync [post]
 func (h *AuthHandler) SyncUser(c *gin.Context) {
@@ -101,6 +103,10 @@ func (h *AuthHandler) SyncUser(c *gin.Context) {
 		},
 		// Failure
 		func(errors []dto.Error) interface{} {
+			if len(errors) > 0 && errors[0].Code == constants.UserDisabledError {
+				ctx.ForbiddenErrorResponse(errors[0].Message)
+				return nil
+			}
 			ctx.ValidationErrorResponse(errors, "Validation errors syncing user")
 			return nil
 		},
@@ -126,7 +132,7 @@ func (h *AuthHandler) GetCurrentUser(c *gin.Context) {
 		return
 	}
 
-	output := h.userService.GetUserByID(clerkUserID.(string))
+	output := h.userService.GetUserByClerkID(clerkUserID.(string))
 
 	output.Match(
 		// Exception
@@ -257,15 +263,15 @@ func (h *AuthHandler) WebhookHandler(c *gin.Context) {
 				deleteResponse := h.userService.DeleteUser(userID)
 				deleteResponse.Match(
 					func(err error) interface{} {
-						c.JSON(http.StatusInternalServerError, dto.LoggedSystemErrorResponse(err, "Error deleting user from webhook %s", webhookID))
+						c.JSON(http.StatusInternalServerError, dto.LoggedSystemErrorResponse(err, "Error disabling user from webhook %s", webhookID))
 						return nil
 					},
 					func(message string) interface{} {
-						log.Printf("Deleted user from webhook %s", webhookID)
+						log.Printf("Disabled user from webhook %s", webhookID)
 						return nil
 					},
 					func(errors []dto.Error) interface{} {
-						c.JSON(http.StatusBadRequest, dto.LoggedValidationErrorResponse(errors, "Validation error deleting user from webhook %s", webhookID))
+						c.JSON(http.StatusBadRequest, dto.LoggedValidationErrorResponse(errors, "Validation error disabling user from webhook %s", webhookID))
 						return nil
 					},
 				)

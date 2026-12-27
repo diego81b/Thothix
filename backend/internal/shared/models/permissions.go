@@ -227,9 +227,9 @@ func HasUserPermissionSimple(userID string, permission Permission) bool {
 // swagger:model UserRole
 type UserRole struct {
 	commonModels.BaseModel
-	ResourceID   *string  `json:"resource_id,omitempty"`   // For project/channel specific roles (not used in simplified system)
-	ResourceType *string  `json:"resource_type,omitempty"` // "project", "channel", null for system roles (not used in simplified system)
-	UserID       string   `json:"user_id"`
+	ResourceID   *string  `json:"resource_id,omitempty" gorm:"type:uuid"` // For project/channel specific roles (not used in simplified system)
+	ResourceType *string  `json:"resource_type,omitempty"`                // "project", "channel", null for system roles (not used in simplified system)
+	UserID       string   `json:"user_id" gorm:"type:uuid;not null"`
 	Role         RoleType `json:"role"`
 }
 

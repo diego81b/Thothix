@@ -1,8 +1,12 @@
 package service
 
 import (
+	"time"
+
+	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	"thothix-backend/internal/shared/constants"
 	"thothix-backend/internal/shared/dto"
 	sharedMiddleware "thothix-backend/internal/shared/middleware"
 	"thothix-backend/internal/users/domain"
@@ -36,9 +40,14 @@ func (s *UserService) GetUserByID(userID string) *usersDto.GetUserResponse {
 			return dto.Failure[*usersDto.UserDto](validationErrors...)
 		}
 
+		id, err := uuid.Parse(userID)
+		if err != nil {
+			return dto.Invalid[*usersDto.UserDto](dto.NewError("USER_NOT_FOUND", "User not found", nil))
+		}
+
 		// Business logic - this can panic and will be caught by Try()
 		var user domain.User
-		if err := s.db.Where("id = ?", userID).First(&user).Error; err != nil {
+		if err := s.db.Where("id = ?", id).First(&user).Error; err != nil {
 			if err == gorm.ErrRecordNotFound {
 				return dto.Invalid[*usersDto.UserDto](dto.NewError("USER_NOT_FOUND", "User not found", nil))
 			}
@@ -182,9 +191,14 @@ func (s *UserService) UpdateUser(userID string, req *usersDto.UpdateUserRequest)
 			return dto.Failure[*usersDto.UserDto](validationErrors...)
 		}
 
+		id, err := uuid.Parse(userID)
+		if err != nil {
+			return dto.Invalid[*usersDto.UserDto](dto.NewError("USER_NOT_FOUND", "User not found", nil))
+		}
+
 		// Get existing user
 		var user domain.User
-		if err := s.db.Where("id = ?", userID).First(&user).Error; err != nil {
+		if err := s.db.Where("id = ?", id).First(&user).Error; err != nil {
 			if err == gorm.ErrRecordNotFound {
 				return dto.Invalid[*usersDto.UserDto](dto.NewError("USER_NOT_FOUND", "User not found", nil))
 			}
@@ -195,7 +209,7 @@ func (s *UserService) UpdateUser(userID string, req *usersDto.UpdateUserRequest)
 		s.mapper.UpdateRequestToModel(&user, req)
 
 		// Save changes
-		if err := s.db.Save(&user).Error; err != nil {
+		if err := s.db.Omit("DisabledAt").Save(&user).Error; err != nil {
 			panic(err)
 		}
 
@@ -204,7 +218,7 @@ func (s *UserService) UpdateUser(userID string, req *usersDto.UpdateUserRequest)
 	})
 }
 
-// DeleteUser deletes a user using Response pattern
+// DeleteUser disables a user using Response pattern
 func (s *UserService) DeleteUser(userID string) *usersDto.DeleteUserResponse {
 	return usersDto.NewDeleteUserResponse(func() dto.Validation[string] {
 		var validationErrors []dto.Error
@@ -218,21 +232,25 @@ func (s *UserService) DeleteUser(userID string) *usersDto.DeleteUserResponse {
 			return dto.Failure[string](validationErrors...)
 		}
 
+		id, err := uuid.Parse(userID)
+		if err != nil {
+			return dto.Invalid[string](dto.NewError("USER_NOT_FOUND", "User not found", nil))
+		}
+
 		// Check if user exists
 		var user domain.User
-		if err := s.db.Where("id = ?", userID).First(&user).Error; err != nil {
+		if err := s.db.Where("id = ?", id).First(&user).Error; err != nil {
 			if err == gorm.ErrRecordNotFound {
 				return dto.Invalid[string](dto.NewError("USER_NOT_FOUND", "User not found", nil))
 			}
 			panic(err)
 		}
 
-		// Delete user
-		if err := s.db.Delete(&user).Error; err != nil {
+		if err := s.db.Model(&user).Where("disabled_at IS NULL").UpdateColumn("disabled_at", time.Now()).Error; err != nil {
 			panic(err)
 		}
 
-		return dto.Success("User deleted successfully")
+		return dto.Success("User disabled successfully")
 	})
 }
 
@@ -264,12 +282,22 @@ func (s *UserService) SyncUserFromClerk(req *usersDto.ClerkUserSyncRequest) *use
 				AvatarURL: req.AvatarURL,
 			})
 
-			if err := s.db.Save(&existingUser).Error; err != nil {
+			if err := s.db.Omit("DisabledAt").Save(&existingUser).Error; err != nil {
 				panic(err)
 			}
 
 			userDto := s.mapper.ModelToDto(&existingUser)
 			return dto.Success(userDto)
+		}
+
+		if req.Email != "" {
+			var disabled int64
+			if err := s.db.Model(&domain.User{}).Where("LOWER(email) = LOWER(?) AND disabled_at IS NOT NULL", req.Email).Count(&disabled).Error; err != nil {
+				panic(err)
+			}
+			if disabled > 0 {
+				return dto.Invalid[*usersDto.UserDto](dto.NewError(constants.UserDisabledError, "User is disabled", nil))
+			}
 		}
 
 		// Create new user

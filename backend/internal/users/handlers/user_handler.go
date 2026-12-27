@@ -220,8 +220,8 @@ func (h *UserHandler) UpdateUser(c *gin.Context) {
 }
 
 // DeleteUser godoc
-// @Summary Delete a user
-// @Description Delete a user by ID
+// @Summary Disable a user
+// @Description Disable a user by ID: access is denied from then on, the user and their content are kept
 // @Tags users
 // @Accept json
 // @Produce json

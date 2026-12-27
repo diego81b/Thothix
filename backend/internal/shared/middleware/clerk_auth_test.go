@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"path"
 	"strconv"
 	"strings"
 	"testing"
@@ -35,55 +36,11 @@ func TestClerkAuthSDKRunsRouteOnlyForVerifiedTokens(t *testing.T) {
 	run := uuid.NewString()
 	validKid, forgedKid, expiredKid, unknownKid := run+"-valid", run+"-forged", run+"-expired", run+"-unknown"
 
-	var keys []map[string]string
-	exponent := binary.BigEndian.AppendUint32(nil, uint32(signingKey.E))[1:]
-	for _, kid := range []string{validKid, forgedKid, expiredKid} {
-		keys = append(keys, map[string]string{
-			"kty": "RSA",
-			"use": "sig",
-			"alg": "RS256",
-			"kid": kid,
-			"n":   base64.RawURLEncoding.EncodeToString(signingKey.N.Bytes()),
-			"e":   base64.RawURLEncoding.EncodeToString(exponent),
-		})
-	}
-
-	fakeClerk := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !strings.HasSuffix(r.URL.Path, "/jwks") {
-			w.WriteHeader(http.StatusNotFound)
-			_, _ = w.Write([]byte(`{"errors":[]}`))
-			return
-		}
-		_ = json.NewEncoder(w).Encode(map[string]any{"keys": keys})
-	}))
-	t.Cleanup(fakeClerk.Close)
-
 	middleware := ClerkAuthSDK("test-only")
-	previousBackend := clerk.GetBackend()
-	clerk.SetBackend(clerk.NewBackend(&clerk.BackendConfig{URL: clerk.String(fakeClerk.URL)}))
-	t.Cleanup(func() { clerk.SetBackend(previousBackend) })
+	ServeFakeClerk(t, &signingKey.PublicKey, nil, validKid, forgedKid, expiredKid)
 
 	bearer := func(kid string, key *rsa.PrivateKey, expiry time.Time) string {
-		header := map[string]string{"alg": "RS256", "typ": "JWT"}
-		if kid != "" {
-			header["kid"] = kid
-		}
-		encode := func(part any) string {
-			raw, err := json.Marshal(part)
-			require.NoError(t, err)
-			return base64.RawURLEncoding.EncodeToString(raw)
-		}
-		unsigned := encode(header) + "." + encode(map[string]any{
-			"iss": "https://clerk.example.test",
-			"sub": "user_test",
-			"sid": "sess_test",
-			"iat": time.Now().Add(-2 * time.Hour).Unix(),
-			"exp": expiry.Unix(),
-		})
-		digest := sha256.Sum256([]byte(unsigned))
-		signature, err := rsa.SignPKCS1v15(rand.Reader, key, crypto.SHA256, digest[:])
-		require.NoError(t, err)
-		return "Bearer " + unsigned + "." + base64.RawURLEncoding.EncodeToString(signature)
+		return SignClerkToken(t, kid, "user_test", key, expiry)
 	}
 
 	later, earlier := time.Now().Add(time.Hour), time.Now().Add(-time.Hour)
@@ -185,11 +142,86 @@ func TestClerkWebhookHandlerCapsBodyAtOneMegabyte(t *testing.T) {
 	}
 }
 
-func serveSignedWebhook(secret string, signingKey []byte, payload string) (*httptest.ResponseRecorder, bool, int) {
+func ServeFakeClerk(t *testing.T, publicKey *rsa.PublicKey, emails map[string]string, kids ...string) {
+	t.Helper()
+
+	var keys []map[string]string
+	exponent := binary.BigEndian.AppendUint32(nil, uint32(publicKey.E))[1:]
+	for _, kid := range kids {
+		keys = append(keys, map[string]string{
+			"kty": "RSA",
+			"use": "sig",
+			"alg": "RS256",
+			"kid": kid,
+			"n":   base64.RawURLEncoding.EncodeToString(publicKey.N.Bytes()),
+			"e":   base64.RawURLEncoding.EncodeToString(exponent),
+		})
+	}
+
+	fakeClerk := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, "/jwks") {
+			_ = json.NewEncoder(w).Encode(map[string]any{"keys": keys})
+			return
+		}
+		subject := path.Base(r.URL.Path)
+		if email, known := emails[subject]; known {
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"id":                       subject,
+				"primary_email_address_id": "email_1",
+				"email_addresses":          []map[string]string{{"id": "email_1", "email_address": email}},
+				"image_url":                "https://example.test/avatar.png",
+			})
+			return
+		}
+		w.WriteHeader(http.StatusNotFound)
+		_, _ = w.Write([]byte(`{"errors":[]}`))
+	}))
+	t.Cleanup(fakeClerk.Close)
+
+	previousBackend := clerk.GetBackend()
+	clerk.SetBackend(clerk.NewBackend(&clerk.BackendConfig{URL: clerk.String(fakeClerk.URL)}))
+	t.Cleanup(func() { clerk.SetBackend(previousBackend) })
+}
+
+func SignClerkToken(t *testing.T, kid, subject string, key *rsa.PrivateKey, expiry time.Time) string {
+	t.Helper()
+
+	header := map[string]string{"alg": "RS256", "typ": "JWT"}
+	if kid != "" {
+		header["kid"] = kid
+	}
+	encode := func(part any) string {
+		raw, err := json.Marshal(part)
+		require.NoError(t, err)
+		return base64.RawURLEncoding.EncodeToString(raw)
+	}
+	unsigned := encode(header) + "." + encode(map[string]any{
+		"iss": "https://clerk.example.test",
+		"sub": subject,
+		"sid": "sess_test",
+		"iat": time.Now().Add(-2 * time.Hour).Unix(),
+		"exp": expiry.Unix(),
+	})
+	digest := sha256.Sum256([]byte(unsigned))
+	signature, err := rsa.SignPKCS1v15(rand.Reader, key, crypto.SHA256, digest[:])
+	require.NoError(t, err)
+	return "Bearer " + unsigned + "." + base64.RawURLEncoding.EncodeToString(signature)
+}
+
+func NewSignedWebhookRequest(target string, signingKey []byte, payload string) (*http.Request, *strings.Reader) {
 	now := time.Now().Unix()
 	mac := hmac.New(sha256.New, signingKey)
 	_, _ = fmt.Fprintf(mac, "%d.%s", now, payload)
 
+	body := strings.NewReader(payload)
+	request := httptest.NewRequest(http.MethodPost, target, body)
+	request.Header.Set("svix-id", "msg_test")
+	request.Header.Set("svix-timestamp", strconv.FormatInt(now, 10))
+	request.Header.Set("svix-signature", "v1,"+base64.StdEncoding.EncodeToString(mac.Sum(nil)))
+	return request, body
+}
+
+func serveSignedWebhook(secret string, signingKey []byte, payload string) (*httptest.ResponseRecorder, bool, int) {
 	ran := false
 	router := gin.New()
 	router.POST("/webhook", ClerkWebhookHandler(secret), func(c *gin.Context) {
@@ -197,11 +229,7 @@ func serveSignedWebhook(secret string, signingKey []byte, payload string) (*http
 		c.String(http.StatusOK, "handled")
 	})
 
-	body := strings.NewReader(payload)
-	request := httptest.NewRequest(http.MethodPost, "/webhook", body)
-	request.Header.Set("svix-id", "msg_test")
-	request.Header.Set("svix-timestamp", strconv.FormatInt(now, 10))
-	request.Header.Set("svix-signature", "v1,"+base64.StdEncoding.EncodeToString(mac.Sum(nil)))
+	request, body := NewSignedWebhookRequest("/webhook", signingKey, payload)
 	response := httptest.NewRecorder()
 	router.ServeHTTP(response, request)
 	return response, ran, body.Len()

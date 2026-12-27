@@ -131,6 +131,12 @@ const docTemplate = `{
                             "$ref": "#/definitions/dto.ErrorViewModel"
                         }
                     },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ErrorViewModel"
+                        }
+                    },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
@@ -1234,7 +1240,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Delete a user by ID",
+                "description": "Disable a user by ID: access is denied from then on, the user and their content are kept",
                 "consumes": [
                     "application/json"
                 ],
@@ -1244,7 +1250,7 @@ const docTemplate = `{
                 "tags": [
                     "users"
                 ],
-                "summary": "Delete a user",
+                "summary": "Disable a user",
                 "parameters": [
                     {
                         "type": "string",

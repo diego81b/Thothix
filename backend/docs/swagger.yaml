@@ -352,6 +352,10 @@ paths:
           description: Bad Request
           schema:
             $ref: '#/definitions/dto.ErrorViewModel'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/dto.ErrorViewModel'
         "500":
           description: Internal Server Error
           schema:
@@ -992,7 +996,8 @@ paths:
     delete:
       consumes:
       - application/json
-      description: Delete a user by ID
+      description: 'Disable a user by ID: access is denied from then on, the user
+        and their content are kept'
       parameters:
       - description: User ID
         in: path
@@ -1022,7 +1027,7 @@ paths:
             $ref: '#/definitions/dto.ErrorResponse'
       security:
       - BearerAuth: []
-      summary: Delete a user
+      summary: Disable a user
       tags:
       - users
     get:

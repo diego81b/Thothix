@@ -26,7 +26,7 @@ Thothix integrates with Clerk to provide secure, scalable authentication for the
 
 - ✅ **Official Clerk Go SDK v2** with local JWT verification (3x faster)
 - ✅ Secure JWT-based authentication with automatic JWK caching
-- ✅ Automatic user synchronization via webhooks with Svix signature verification
+- ✅ Clerk webhook with Svix signature verification: `user.deleted` disables the user
 - ✅ Manual user sync endpoints
 - ✅ Multi-provider support (Google, GitHub, email)
 - ✅ Pre-built UI components
@@ -206,19 +206,21 @@ const response = await fetch('/api/v1/auth/sync', {
 
 ### Automatic Synchronization (Webhooks)
 
-Webhooks automatically sync user data when changes occur in Clerk.
+Clerk sends a webhook when a user changes. Only `user.deleted` modifies the database.
 
 **Supported Events**:
 
-- `user.created` - New user registration
-- `user.updated` - Profile updates (name, email, avatar)
-- `user.deleted` - Account deletion
+- `user.created` - New user registration: received, the database is not modified
+- `user.updated` - Profile updates: received, the database is not modified
+- `user.deleted` - Account deletion: the user is disabled, not deleted, and their content stays
+
+Until [issue #31](https://github.com/diego81b/Thothix/issues/31) is done, the API rejects real Clerk webhook deliveries: disable a user deleted in Clerk with `DELETE /api/v1/users/:id` too. The `:id` there is the Thothix user ID (a UUID), not the Clerk ID: find it in `GET /api/v1/users` by `clerk_id`.
 
 **User Data Mapping**:
 
 | Clerk Field                           | Thothix Field | Notes                       |
 | ------------------------------------- | ------------- | --------------------------- |
-| `id`                                  | `id`          | Primary key                 |
+| `id`                                  | `clerk_id`    | Unique, not the Thothix `id` |
 | `primary_email_address.email_address` | `email`       | Primary email               |
 | `first_name + last_name`              | `name`        | Full name                   |
 | `image_url`                           | `avatar_url`  | User avatar                 |
@@ -333,7 +335,7 @@ curl ${NGROK_TUNNEL_URL}/health
 | ------ | ----------------------------- | ---------------------------- | ---------------------- |
 | `POST` | `/api/v1/auth/sync`           | Sync current user from Clerk | Yes (JWT)              |
 | `GET`  | `/api/v1/auth/me`             | Get current user info        | Yes (JWT)              |
-| `POST` | `/api/v1/auth/webhooks/clerk` | Webhook for auto-sync        | No (Webhook signature) |
+| `POST` | `/api/v1/auth/webhooks/clerk` | Disables a deleted user      | No (Webhook signature) |
 | `POST` | `/api/v1/auth/import-users`   | Import all users from Clerk  | Yes (Admin)            |
 
 ### Protected Endpoints
@@ -578,7 +580,7 @@ GIN_MODE=release
 
 #### 4. Webhook Not Working
 
-**Issues**: Automatic synchronization doesn't happen
+**Issues**: `user.deleted` does not disable the user
 
 **Solutions**:
 
@@ -651,7 +653,7 @@ curl https://flying-mullet-socially.ngrok-free.app/health
 This integration provides a robust, secure authentication system for Thothix with:
 
 - 🔐 **Enterprise-grade security** with JWT verification
-- 🔄 **Automatic user synchronization** via webhooks
+- 🔄 **Disabling of deleted users** via the `user.deleted` webhook
 - 🛠️ **Developer-friendly** local development setup
 - 🧪 **Comprehensive testing** tools via Swagger UI
 - 📚 **Complete documentation** and troubleshooting guides

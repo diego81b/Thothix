@@ -18,6 +18,9 @@ type User struct {
 	AvatarURL  string                `json:"avatar_url"`
 	SystemRole sharedModels.RoleType `json:"system_role" gorm:"default:'user'"` // Default system role
 	LastSync   time.Time             `json:"last_sync"`                         // When we last synced with Clerk
+	DisabledAt *time.Time            `json:"-"`
+	// AutoMigrate must receive User before UserRole, or the user_roles foreign key is missing
+	Roles []sharedModels.UserRole `gorm:"constraint:OnDelete:RESTRICT" json:"-"`
 }
 
 // TableName specifies the table name for the User model

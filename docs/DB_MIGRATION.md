@@ -74,8 +74,39 @@ All tables are now aligned with the Go models:
 
 - The `channels` table no longer has a `type` field, as public/private status is now determined by the presence of channel_members rows
 - The `files` table has some extra fields (`uploaded_by`, `uploaded_at`) that don't conflict with the Go model
-- All foreign key constraints are properly set up
+- Foreign keys and unique memberships are declared in the Go models, but a running database does not have them yet (see [Data constraints and disabling](#data-constraints-and-disabling))
 - The simplified RBAC system (Admin, Manager, User, External) is fully implemented
+
+### Data constraints and disabling
+
+#### Users and projects are disabled, never deleted
+
+- Deleting a user, through `DELETE /api/v1/users/:id` or the Clerk `user.deleted` event, sets `users.disabled_at`. The row, the messages, the files and the memberships stay, and the API refuses the user with `403`.
+- Until [issue #31](https://github.com/diego81b/Thothix/issues/31) is done, the API rejects real Clerk webhook deliveries: disable a user deleted in Clerk with `DELETE /api/v1/users/:id` too. The `:id` there is the Thothix user ID (a UUID), not the Clerk ID: find it in `GET /api/v1/users` by `clerk_id`.
+- Until [issue #26](https://github.com/diego81b/Thothix/issues/26) is done, any signed-in user can disable any other user, admins included, and no route enables that user again.
+- A disabled user keeps email, name and Clerk ID in the database, also after the Clerk account is gone. This is intended; handle a request to erase personal data by hand.
+- No API route enables a disabled user again.
+- Projects follow the same rule. They have no status yet and `DELETE /api/v1/projects/:id` does nothing, so a project cannot be disabled through the API. The database refuses to delete a project that has related data.
+
+#### Constraints declared in the models
+
+- Every reference is a `uuid` column with a foreign key `ON DELETE RESTRICT`. The exception is `user_roles.resource_id`, which points to a project or to a channel and has no foreign key.
+- A user can be a member of a project or of a channel only once.
+- `channels.project_id` is optional.
+
+#### Effect on a running database
+
+The API does not migrate the schema at startup, so these model changes alter no existing table. The types, foreign keys and unique constraints reach a running database only with the schema migration work ([issue #20](https://github.com/diego81b/Thothix/issues/20)). That migration has to handle rows that break the new rules: orphans, duplicate memberships and `text` values that are not UUIDs.
+
+The API does need the new column. Without it every protected route answers `500`. Add it to an existing database before running this version:
+
+```sql
+ALTER TABLE users ADD COLUMN disabled_at timestamptz;
+```
+
+#### Model order for `AutoMigrate`
+
+Pass both `User` and `UserRole` to `AutoMigrate`, with `User` first. The foreign key of `user_roles` is declared on `User.Roles`: in the reverse order the migration fails, and with only one of the two models the key is missing without any error.
 
 ### Future Migrations
 

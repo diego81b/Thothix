@@ -76,7 +76,7 @@ cd Thothix
 
 ## 🚀 Prerequisites
 
-- [Docker](https://docs.docker.com/get-docker/) (version 20.10+)
+- [Docker](https://docs.docker.com/get-docker/) (Engine 28.0+)
 - [Docker Compose](https://docs.docker.com/compose/install/) (version 2.0+)
 - Git
 
@@ -143,11 +143,15 @@ npm run db:status
 
 ```bash
 # Start all services (development mode)
-docker compose up -d --build
+npm run dev
 
 # Verify all containers are running
 docker compose ps
 ```
+
+`npm run dev` adds the development overlay [`docker-compose.dev.yml`](./docker-compose.dev.yml): the API restarts when you save a Go file, and the API and database ports are published on `127.0.0.1` only. `docker compose up` without the overlay, and `npm run prod` until [issue 23](https://github.com/diego81b/Thothix/issues/23), publish no ports.
+
+A save that does not compile leaves the previous version of the API running and the container healthy. The compile error appears in `npm run dev:logs`.
 
 ### 4. Database initialization
 
@@ -176,7 +180,8 @@ docker compose exec thothix-api go run cmd/seed/main.go
 
 **Docker Compose:**
 
-- 🔧 [`docker-compose.yml`](./docker-compose.yml) - Development configuration
+- 🔧 [`docker-compose.yml`](./docker-compose.yml) - Base configuration, publishes no ports
+- 🔁 [`docker-compose.dev.yml`](./docker-compose.dev.yml) - Development overlay: auto-restart and local ports
 - 🚀 [`docker-compose.prod.yml`](./docker-compose.prod.yml) - Production configuration
 
 **Dockerfiles:**
@@ -205,7 +210,7 @@ docker compose exec thothix-api go run cmd/seed/main.go
 
 ```bash
 # Avvia tutti i servizi in background (development mode)
-docker compose up -d
+npm run dev
 
 # Avvia tutti i servizi in produzione
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
@@ -240,7 +245,7 @@ docker inspect thothix/postgres:17.12-thothix1.0-prod --format="{{json .Config.L
 docker-compose build thothix-api
 
 # Ricostruisci solo il database
-docker-compose build thothix-postgres
+docker-compose build postgres
 
 # Ricostruisci TUTTE le immagini
 docker-compose build
@@ -281,16 +286,13 @@ docker compose exec thothix-api sh
 
 ```bash
 # Avvia tutti i servizi
-docker-compose up -d
+npm run dev
 
 # Avvia servizi specifici
-docker-compose up -d thothix-postgres thothix-minio
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d postgres
 
-# Rebuild dell'API dopo modifiche
-docker-compose up -d --build thothix-api
-
-# Restart del frontend
-docker-compose restart thothix-web
+# Rebuild dell'API (dipendenze o Dockerfile cambiati)
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build thothix-api
 ```
 
 ### Debugging
@@ -299,29 +301,26 @@ docker-compose restart thothix-web
 # Log dell'API Go
 docker-compose logs -f thothix-api
 
-# Log del frontend Nuxt
-docker-compose logs -f thothix-web
-
 # Accesso shell API container
 docker-compose exec thothix-api sh
 
 # Accesso shell database
-docker-compose exec thothix-postgres psql -U thothix_user -d thothix
+docker-compose exec postgres psql -U postgres -d thothix-db
 ```
 
 ### Database operations
 
 ```bash
 # Backup database
-docker-compose exec thothix-postgres pg_dump -U thothix_user thothix > backup_$(date +%Y%m%d).sql
+docker-compose exec postgres pg_dump -U postgres thothix-db > backup_$(date +%Y%m%d).sql
 
 # Restore database
-docker-compose exec -T thothix-postgres psql -U thothix_user -d thothix < backup.sql
+docker-compose exec -T postgres psql -U postgres -d thothix-db < backup.sql
 
 # Reset database
 docker-compose down -v
 docker volume rm thothix_postgres_data
-docker-compose up -d thothix-postgres
+npm run dev
 ```
 
 ## 🔍 Database Verification Tools
@@ -374,7 +373,8 @@ thothix/
 ├── backend/                 # Go API + Gin (see backend/README.md)
 ├── frontend/                # Nuxt.js app
 ├── scripts/                 # Development automation (Node.js/Zx)
-├── docker-compose.yml       # Development environment
+├── docker-compose.yml       # Base services
+├── docker-compose.dev.yml   # Development overlay
 └── README.md               # This file
 ```
 
@@ -412,7 +412,6 @@ npm run pre-commit  # Complete pre-commit checks
 # Environment management
 npm run dev         # Start development environment
 npm run dev:down    # Stop development environment
-npm run staging     # Deploy to staging
 npm run prod        # Deploy to production
 
 # Database operations
@@ -447,12 +446,6 @@ npm run test
 
 # Go backend tests (via Docker)
 docker compose exec thothix-api go test ./...
-
-# Frontend tests
-docker compose exec thothix-web npm run test
-
-# Integration tests
-docker compose -f docker-compose.test.yml up --abort-on-container-exit
 ```
 
 ## 📡 API Reference
@@ -557,7 +550,7 @@ Thothix supports multiple deployment environments using a single unified environ
 
 **Environment-specific settings are controlled by variables in your `.env` file:**
 
-- `ENVIRONMENT=development|staging|production`
+- `ENVIRONMENT=development|production`
 - `GIN_MODE=debug|release`
 - Different Clerk keys (test vs live)
 
@@ -565,14 +558,13 @@ Thothix supports multiple deployment environments using a single unified environ
 
 ```bash
 # Development
-docker compose up -d --build
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
 
 # Production
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 
 # Using npm scripts for environment management
 npm run dev         # Development
-npm run staging     # Staging
 npm run prod        # Production
 ```
 

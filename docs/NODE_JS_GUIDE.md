@@ -51,7 +51,6 @@ npm run pre-commit  # Format + lint + test
 
 # Environments
 npm run dev         # Start development
-npm run staging     # Start staging
 npm run prod        # Start production
 
 # Database
@@ -120,11 +119,7 @@ const action = argv._[1] || 'up'
 const deployEnvironment = async (env, cmd) => {
   echo`🚀 Docker ${cmd} for ${env} environment...`
 
-  if (env === 'dev') {
-    await $`docker compose ${cmd} --build`
-  } else {
-    await $`docker compose -f docker-compose.yml -f docker-compose.${env}.yml ${cmd} --build`
-  }
+  await $`docker compose -f docker-compose.yml -f docker-compose.${env}.yml ${cmd} --build`
 }
 ```
 
@@ -166,13 +161,12 @@ All scripts are defined in `package.json` for maximum portability:
     "pre-commit": "zx scripts/dev.mjs pre-commit",
     "dev": "zx scripts/deploy.mjs dev up",
     "dev:down": "zx scripts/deploy.mjs dev down",
-    "staging": "zx scripts/deploy.mjs staging up",
     "prod": "zx scripts/deploy.mjs prod up",
     "db:status": "zx scripts/db-verify.mjs status",
     "db:connect": "zx scripts/db-verify.mjs connect"
   },
   "devDependencies": {
-    "zx": "^8.1.4"
+    "zx": "^8.8.5"
   }
 }
 ```
@@ -205,10 +199,6 @@ git commit -m "feat: your changes"
 npm run dev              # Start development
 npm run dev:down         # Stop development
 npm run dev:logs         # View logs
-
-# Staging
-npm run staging          # Deploy to staging
-npm run staging:down     # Stop staging
 
 # Production
 npm run prod             # Deploy to production
@@ -245,7 +235,7 @@ npm run format && npm run lint && npm run test
 
 ```bash
 # Set environment variables
-ENVIRONMENT=staging npm run dev
+GIN_MODE=release npm run dev
 LOG_LEVEL=debug npm run dev:logs
 ```
 

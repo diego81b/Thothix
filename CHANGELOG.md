@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### **feat: restart the API automatically in the Docker development environment**
+
+- `npm run dev` now adds `docker-compose.dev.yml`: the API restarts when you save a Go file, and the API and database ports are published on `127.0.0.1` only.
+- `docker compose up` without that overlay, and `npm run prod` for now, publish no ports.
+- The minimum Docker version is now Engine 28.0, so that ports on `127.0.0.1` are not reachable from the local network on Linux.
+- Removed the `staging` environment: the `npm run staging` and `npm run staging:down` scripts and `deploy.mjs staging`.
+- The production API image now includes CA certificates, so its HTTPS calls to Clerk succeed.
+- Existing installations: run `npm install` to update zx to 8.8.5, then start the stack with `npm run dev`.
+
 ### **fix: reject invalid sign-in tokens and unconfigured webhooks**
 
 - Protected API routes now answer `401` with `Invalid or expired token` to a token that Clerk rejects, and do not run the request.

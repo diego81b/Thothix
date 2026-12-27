@@ -1,0 +1,16 @@
+services:
+  postgres:
+    ports:
+      - '127.0.0.1:5432:5432'
+
+  thothix-api:
+    ports:
+      - '127.0.0.1:30000:30000'
+    volumes:
+      - ./backend:/app
+      - go_mod_cache:/go/pkg/mod
+      - go_build_cache:/root/.cache/go-build
+
+volumes:
+  go_mod_cache:
+  go_build_cache:

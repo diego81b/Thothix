@@ -1,0 +1,10 @@
+root = "."
+tmp_dir = "/tmp/air"
+
+[build]
+cmd = "go build -buildvcs=false -o /tmp/air/main ."
+entrypoint = ["/tmp/air/main"]
+exclude_dir = ["docs"]
+exclude_regex = ["_test\\.go"]
+poll = true
+poll_interval = 500

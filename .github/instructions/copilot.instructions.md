@@ -21,7 +21,8 @@ thothix/
 ├── docs/                    # Additional documentation
 ├── Dockerfile.backend       # Backend container (multi-stage)
 ├── Dockerfile.postgres      # PostgreSQL container (multi-stage)
-├── docker-compose.yml       # Development environment
+├── docker-compose.yml       # Base services
+├── docker-compose.dev.yml   # Development overlay
 ├── docker-compose.prod.yml  # Production overrides
 └── .env.example            # Single source for all environment variables
 ```
@@ -251,7 +252,7 @@ POSTGRES_PASSWORD=change_me_in_production
 # Standard workflow
 cp .env.example .env
 # Edit .env with your local values
-docker compose up -d --build
+npm run dev
 ```
 
 ## 🚀 Deployment Guidelines
@@ -259,13 +260,11 @@ docker compose up -d --build
 ### Environment Separation
 
 - **Development**: Local docker-compose with dev mode services
-- **Staging**: Production-like setup with test data
 - **Production**: Secure, optimized, monitored
 
 ### Configuration Management
 
 - Development: Use `.env` file (git-ignored)
-- Staging: Use `.env.staging` (git-ignored)
 - Production: Use `.env.prod` (git-ignored) or external secret management
 
 ## 📊 Monitoring and Logging

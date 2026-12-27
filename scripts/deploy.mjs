@@ -23,7 +23,6 @@ Usage: zx scripts/deploy.mjs [env] [command] [options]
 
 Environments:
   dev      - Development environment (.env)
-  staging  - Staging environment (.env.staging)
   prod     - Production environment (.env.prod)
 
 Commands:
@@ -34,9 +33,9 @@ Commands:
 
 Examples:
   zx scripts/deploy.mjs dev up
-  zx scripts/deploy.mjs prod logs backend
+  zx scripts/deploy.mjs prod logs thothix-api
   npm run dev              # Via NPM script
-  npm run staging          # Via NPM script
+  npm run prod             # Via NPM script
 `
   process.exit(0)
 }
@@ -45,11 +44,7 @@ Examples:
 const configs = {
   dev: {
     envFile: '.env',
-    composeFiles: ['-f', 'docker-compose.yml']
-  },
-  staging: {
-    envFile: '.env.staging',
-    composeFiles: ['-f', 'docker-compose.yml', '-f', 'docker-compose.staging.yml']
+    composeFiles: ['-f', 'docker-compose.yml', '-f', 'docker-compose.dev.yml']
   },
   prod: {
     envFile: '.env.prod',
@@ -59,7 +54,7 @@ const configs = {
 
 const config = configs[env]
 if (!config) {
-  echo`❌ Invalid environment: ${env}. Use dev, staging, or prod`
+  echo`❌ Invalid environment: ${env}. Use dev or prod`
   process.exit(1)
 }
 

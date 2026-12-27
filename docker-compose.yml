@@ -11,8 +11,6 @@ services:
       POSTGRES_USER: ${DB_USER}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
       POSTGRES_DB: ${DB_NAME}
-    ports:
-      - '5432:5432'
     volumes:
       - postgres_data:/var/lib/postgresql/data
     networks:
@@ -31,8 +29,6 @@ services:
     image: thothix/api:1.0.0-dev
     container_name: thothix-api-dev
     restart: unless-stopped
-    ports:
-      - '30000:30000'
     environment:
       DB_HOST: ${DB_HOST:-postgres}
       DB_PORT: ${DB_PORT:-5432}

@@ -1,4 +1,4 @@
-# Base stage per condividere la build
+# Dipendenze comuni agli stage di sviluppo e build
 FROM golang:1.27.5-alpine AS base
 
 WORKDIR /app
@@ -17,12 +17,6 @@ RUN apk add --no-cache \
 COPY backend/go.mod backend/go.sum ./
 RUN go mod download
 
-# Copia codice sorgente
-COPY backend/ .
-
-# Build con simboli di debug
-RUN CGO_ENABLED=0 GOOS=linux go build -o main .
-
 # Target per sviluppo
 FROM base AS dev
 
@@ -36,12 +30,22 @@ LABEL org.opencontainers.image.source="https://github.com/thothix/thothix"
 LABEL org.opencontainers.image.documentation="https://docs.thothix.com"
 LABEL org.opencontainers.image.base.name="golang:1.27.5-alpine"
 
+RUN go install github.com/air-verse/air@v1.68.0
+
+COPY backend/ .
+
 # Health check per sviluppo
-HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
+HEALTHCHECK --interval=30s --timeout=10s --start-period=120s --retries=3 \
   CMD curl -f http://localhost:30000/health || exit 1
 
 EXPOSE 30000
-CMD ["./main"]
+CMD ["air", "-c", ".air.toml"]
+
+FROM base AS build
+
+COPY backend/ .
+
+RUN CGO_ENABLED=0 GOOS=linux go build -o main .
 
 # Target per produzione - UBI Micro enterprise
 FROM registry.access.redhat.com/ubi9/ubi-micro AS prod
@@ -58,8 +62,8 @@ LABEL org.opencontainers.image.base.name="registry.access.redhat.com/ubi9/ubi-mi
 
 WORKDIR /app
 
-# Copia solo il binario ottimizzato dal base stage
-COPY --from=base /app/main .
+COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY --from=build /app/main .
 
 # Health check per produzione (senza curl, usa solo processo)
 HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \

@@ -44,13 +44,16 @@ Tutti i Dockerfile ora supportano:
 - **Target `dev`**: Ottimizzato per sviluppo
 - **Target `prod`**: Ottimizzato per produzione
 
+`Dockerfile.backend` ha quattro stage: `base` (certificati, strumenti, dipendenze Go), `dev` (riavvio automatico con air), `build` (compila il binario) e `prod` (binario e certificati CA su `ubi-micro`).
+
 ## 🏗️ Nuova Struttura
 
 ```
 📁 Thothix/
 ├── 🐳 Dockerfile.backend (multi-stage: dev/prod)
 ├── 🐳 Dockerfile.postgres (multi-stage: dev/prod)
-├── 📋 docker-compose.yml (dev: -dev suffixes, dev targets)
+├── 📋 docker-compose.yml (base: -dev suffixes, dev targets, nessuna porta)
+├── 📋 docker-compose.dev.yml (overlay di sviluppo: sorgente montato, porte su 127.0.0.1)
 ├── 📋 docker-compose.prod.yml (prod: -prod suffixes, prod targets)
 └── 📁 backend/
     └── 🐳 Dockerfile.backend (alternativo)
@@ -93,14 +96,16 @@ All Dockerfiles now implement multi-stage builds with dedicated dev/prod targets
 
 ```bash
 # Avvia sviluppo
-docker compose up -d
+npm run dev
 
 # Build sviluppo
-docker compose build
+docker compose -f docker-compose.yml -f docker-compose.dev.yml build
 
 # Logs sviluppo
-docker compose logs -f thothix-api
+npm run dev:logs
 ```
+
+`npm run dev` usa `docker-compose.yml` più `docker-compose.dev.yml`: l'API si riavvia quando si salva un file Go e le porte di API e database sono pubblicate solo su `127.0.0.1`. Senza overlay non viene pubblicata nessuna porta.
 
 ### Production
 
@@ -129,8 +134,7 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml logs -f thothix-
 2. **Rebuilda con nuova configurazione:**
 
    ```bash
-   docker compose build
-   docker compose up -d
+   npm run dev
    ```
 
 3. **Verifica i nuovi nomi:**

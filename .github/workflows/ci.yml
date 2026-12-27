@@ -129,6 +129,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Check published ports
+        run: node --test scripts/compose.test.mjs
+
       - name: Create .env file for testing
         run: |
           echo "POSTGRES_USER=${{ env.POSTGRES_USER }}" > .env
@@ -144,7 +147,7 @@ jobs:
           echo "ENVIRONMENT=test" >> .env
 
       - name: Start the stack
-        run: docker compose up -d --build --wait --wait-timeout 180
+        run: docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build --wait --wait-timeout 300
 
       - name: Check health endpoint
         run: curl -f http://localhost:30000/health
@@ -152,9 +155,9 @@ jobs:
       - name: Show status and logs
         if: failure()
         run: |
-          docker compose ps -a
-          docker compose logs
+          docker compose -f docker-compose.yml -f docker-compose.dev.yml ps -a
+          docker compose -f docker-compose.yml -f docker-compose.dev.yml logs
 
       - name: Stop the stack
         if: always()
-        run: docker compose down -v
+        run: docker compose -f docker-compose.yml -f docker-compose.dev.yml down -v

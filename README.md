@@ -535,15 +535,10 @@ Automated workflows will handle version bump and PR creation, but the changelog 
 
 ## 📚 Roadmap
 
-- [x] Base architecture setup
-- [ ] JWT Authentication
-- [ ] 1:1 Chat
-- [ ] Group chat
-- [ ] Project management
-- [ ] File upload
-- [ ] Real-time notifications
-- [ ] Mobile app
-- [ ] CI/CD pipeline
+The work plan lives on GitHub and is kept up to date there:
+
+- [Milestones](https://github.com/diego81b/Thothix/milestones): the three stages and the order of work in each
+- [Thothix Board](https://github.com/users/diego81b/projects/3): the status of every issue
 
 To contribute to the project, see the [developer guide](./docs/CONTRIBUTING.md).
 

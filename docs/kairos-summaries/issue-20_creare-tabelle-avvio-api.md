@@ -36,6 +36,7 @@ Nessuna nuova variabile d'ambiente o segreto.
 
 - **Test Go**: 5 test nei due pacchetti toccati, tutti verdi. `Migrate` è coperta al 100% degli statement. `go vet` pulito. Il run completo di `npm run test:integration` è avvenuto nel primo passaggio.
 - **Test Node**: 5 test in `scripts/db-verify.test.mjs` e `scripts/compose.test.mjs`, tutti verdi. I due test nuovi di `db-verify` sono stati visti fallire prima della correzione.
+- **CI**: verde sul commit 567d9f0. Il job `docker-compose-test` ha eseguito `scripts/db-verify.test.mjs` per intero su Linux.
 - **Prova di `db:check`** su un Postgres usa e getta: schema vuoto esce con 1, tabella con le tre colonne esce con 0, tabelle con colonne mancanti esce con 1 e le elenca. Un argomento che rompe la query esce con 3, con l'errore di PostgreSQL.
 - **Stack di sviluppo**: con una migrazione che fallisce, il container resta attivo con zero riavvii. Dopo la correzione e `docker compose restart thothix-api`, l'API risponde e le tabelle sono otto.
 - **`npm run db:connect`**: provato in un pseudo-terminale Windows su un compose temporaneo, con avvio, `\dt`, una query e uscita pulita.
@@ -55,8 +56,6 @@ Nessuna nuova variabile d'ambiente o segreto.
 
 ## Aperto
 
-- **Esecuzione su GitHub Actions**: il passo nuovo di `ci.yml` non è ancora girato. Il job `docker-compose-test` non fissa la versione di Node, e `package.json` chiede la 22 o successiva. Chi fa il push controlla che il job `docker-compose-test` sia verde.
-- **Linux**: la suite `db-verify.test.mjs` non è stata eseguita per intero su Linux.
 - **Finestra interattiva**: `npm run db:connect` non è stato provato in una finestra reale, con frecce, Ctrl-C e ridimensionamento, né su Linux, né sullo stack del repository.
 - **`backend/README.md`**: descrive ancora modelli superati (righe 340 e 586-594). È fuori perimetro, perché la issue non lo nomina.
 

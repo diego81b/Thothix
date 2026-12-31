@@ -31,6 +31,7 @@ go.work
 *.db
 *.sqlite
 *.sqlite3
+/backup*.sql
 
 # Logs
 logs/

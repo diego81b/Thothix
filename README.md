@@ -155,13 +155,7 @@ A save that does not compile leaves the previous version of the API running and 
 
 ### 4. Database initialization
 
-```bash
-# Run database migrations
-docker compose exec thothix-api go run cmd/migrate/main.go
-
-# Load sample data (optional)
-docker compose exec thothix-api go run cmd/seed/main.go
-```
+The API creates and updates the database tables when it starts, so there is no migration command to run. If this fails, the API does not start: see [`docs/DB_MIGRATION.md`](./docs/DB_MIGRATION.md).
 
 ### 5. Access services
 
@@ -297,6 +291,8 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build tho
 
 ### Debugging
 
+These commands are written for bash. On Windows, use `npm run db:connect` for an interactive SQL session.
+
 ```bash
 # Log dell'API Go
 docker-compose logs -f thothix-api
@@ -305,21 +301,22 @@ docker-compose logs -f thothix-api
 docker-compose exec thothix-api sh
 
 # Accesso shell database
-docker-compose exec postgres psql -U postgres -d thothix-db
+docker-compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 ```
 
 ### Database operations
 
+These commands are written for bash. On Windows, use `npm run db:connect` for an interactive SQL session.
+
 ```bash
 # Backup database
-docker-compose exec postgres pg_dump -U postgres thothix-db > backup_$(date +%Y%m%d).sql
+docker-compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > backup_$(date +%Y%m%d).sql
 
 # Restore database
-docker-compose exec -T postgres psql -U postgres -d thothix-db < backup.sql
+docker-compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < backup.sql
 
 # Reset database
 docker-compose down -v
-docker volume rm thothix_postgres_data
 npm run dev
 ```
 
@@ -339,13 +336,13 @@ npm run db:connect
 # List all tables
 npm run db:tables
 
-# Verify BaseModel alignment (all tables should have 5 columns)
+# Verify BaseModel alignment (all tables should have 3 columns)
 npm run db:check
 
 # Advanced operations (direct Zx script usage)
 npx zx scripts/db-verify.mjs check-table users
 npx zx scripts/db-verify.mjs has-field users email
-npx zx scripts/db-verify.mjs missing-field users created_by
+npx zx scripts/db-verify.mjs missing-field users disabled_at
 ```
 
 **Cross-platform**: Same commands work on Windows, Linux, and macOS! 🌍
@@ -354,12 +351,14 @@ npx zx scripts/db-verify.mjs missing-field users created_by
 
 To execute SQL commands directly:
 
+These commands are written for bash. On Windows, use `npm run db:connect` for an interactive SQL session.
+
 ```bash
 # Direct database connection
-docker-compose exec postgres psql -U postgres -d thothix-db
+docker-compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 
 # Execute single command
-docker-compose exec postgres psql -U postgres -d thothix-db -c "SELECT version();"
+docker-compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT version();"'
 ```
 
 For more details on verification commands, see `docs/DB_MIGRATION.md`.

@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### **feat: create the database tables when the API starts**
+
+- The API now creates and updates the database tables at startup, in one transaction. If this fails, the API does not start and the database stays as it was.
+- `npm run db:check` now expects `id`, `created_at` and `updated_at`, and fails when a table misses one or when there are no tables. The `db:*` commands use the database user and name of the container.
+- The database verification script accepts only letters, digits and underscores in table and field names, and says why when it cannot run `docker`.
+- Existing installations: recreate a database created before this version with `docker compose down -v`, then `npm run dev`. This deletes all its data.
+
 ### **feat: disable users instead of deleting them and enforce data constraints**
 
 - `DELETE /api/v1/users/:id` now disables the user instead of deleting the row: messages, files and memberships stay, and repeating the call succeeds.
@@ -10,8 +17,7 @@
 - `GET`, `PUT` and `DELETE /api/v1/users/:id` answer `404` for an ID that is not a UUID, instead of `500` with the database error text.
 - `GET /api/v1/auth/me` returns the signed-in user once synchronized, instead of failing with `500`.
 - `POST /api/v1/auth/sync` refuses with `403` a new Clerk account that uses the email of a disabled user. That account is not blocked on the other routes. No route enables a user again.
-- The data models now declare references as `uuid` columns with foreign keys that refuse deletion, and allow one membership per user in a project or a channel. A running database does not get these constraints yet.
-- Existing installations: the API does not migrate the schema, so run `ALTER TABLE users ADD COLUMN disabled_at timestamptz;` on your database before updating, otherwise every protected route answers `500`. See `docs/DB_MIGRATION.md`.
+- The data models now declare references as `uuid` columns with foreign keys that refuse deletion, and allow one membership per user in a project or a channel.
 
 ### **feat: restart the API automatically in the Docker development environment**
 

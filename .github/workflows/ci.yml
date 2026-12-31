@@ -132,6 +132,11 @@ jobs:
       - name: Check published ports
         run: node --test scripts/compose.test.mjs
 
+      - name: Check the database verification script
+        run: |
+          npm ci
+          node --test scripts/db-verify.test.mjs
+
       - name: Create .env file for testing
         run: |
           echo "POSTGRES_USER=${{ env.POSTGRES_USER }}" > .env

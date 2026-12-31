@@ -8,24 +8,10 @@ import (
 	"gorm.io/gorm"
 
 	chatDomain "thothix-backend/internal/chat/domain"
-	messageDomain "thothix-backend/internal/message/domain"
+	"thothix-backend/internal/database"
 	projectDomain "thothix-backend/internal/project/domain"
-	sharedModels "thothix-backend/internal/shared/models"
 	userDomain "thothix-backend/internal/users/domain"
 )
-
-func schemaModels() []interface{} {
-	return []interface{}{
-		&userDomain.User{},
-		&projectDomain.Project{},
-		&projectDomain.ProjectMember{},
-		&chatDomain.Channel{},
-		&chatDomain.ChannelMember{},
-		&messageDomain.Message{},
-		&messageDomain.File{},
-		&sharedModels.UserRole{},
-	}
-}
 
 func createUserAndProject(t *testing.T, db *gorm.DB) (userDomain.User, projectDomain.Project) {
 	t.Helper()
@@ -37,7 +23,8 @@ func createUserAndProject(t *testing.T, db *gorm.DB) (userDomain.User, projectDo
 }
 
 func TestSchemaIntegration(t *testing.T) {
-	container := NewPostgresTestContainer(t, schemaModels())
+	container := NewPostgresTestContainer(t, nil)
+	require.NoError(t, database.Migrate(container.DB))
 	cases := map[string]func(t *testing.T, db *gorm.DB){
 		"references":                   checkReferences,
 		"duplicate project membership": checkDuplicateProjectMembership,
@@ -90,7 +77,7 @@ func checkReferences(t *testing.T, db *gorm.DB) {
 		"files.project_id projects r",
 		"user_roles.user_id users r",
 	}, foreignKeys)
-	assert.NoError(t, db.AutoMigrate(schemaModels()...))
+	assert.NoError(t, database.Migrate(db))
 }
 
 func createOtherUser(t *testing.T, db *gorm.DB) userDomain.User {

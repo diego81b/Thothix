@@ -541,7 +541,7 @@ const getTestConfig = (testType) => {
 			for (const domain of knownDomains) {
 				integrationPatterns.push(`./internal/${domain}/service`);
 			}
-			integrationPatterns.push('./internal/shared/testing');
+			integrationPatterns.push('./internal/database', './internal/shared/testing');
 
 			return {
 				patterns: integrationPatterns,

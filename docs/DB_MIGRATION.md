@@ -4,77 +4,28 @@
 
 This document tracks the database schema alignment with the Go models in the Thothix application.
 
-### Completed Migrations
+### Automatic creation at startup
 
-#### 2025-06-13: Added system_role to users table
+The API creates and updates the tables of its eight models every time it starts, in one transaction, before it accepts requests.
 
-**Problem**: The `users` table was missing the `system_role` field required by the User model.
+- It adds tables, columns, indexes and constraints. It does not drop or rename tables or columns.
+- If a statement fails, the database stays as it was and the API does not start: the log shows `Failed to migrate database` with the PostgreSQL error. In the development stack the container stays up without the API: fix the database, then run `docker compose restart thothix-api`.
 
-**Solution**: Added the `system_role` column to the users table:
+#### Databases created before this version
 
-```sql
-ALTER TABLE users ADD COLUMN system_role text DEFAULT 'user';
+Recreate the database. The first command **deletes all the data** in the Docker volumes of the project:
+
+```bash
+docker compose down -v
+npm run dev
 ```
 
-**Verification**:
-
-- The field was successfully added with the correct type and default value
-- All existing users will have the default role of 'user'
-- The backend starts without errors and can handle the new field
-
-#### 2025-06-13: BaseModel alignment - Added updated_by field
-
-**Problem**:
-
-1. The `BaseModel` Go struct was missing the `updated_by` field for tracking who made updates
-2. Several database tables were missing the `updated_by` column
-3. The `channel_members` table was missing the `created_at` column
-
-**Solution**:
-
-1. Updated `BaseModel` Go struct to include `UpdatedBy string` field
-2. Updated `BeforeUpdate` hook to automatically set `updated_by` from context
-3. Added missing columns to all tables:
-
-```sql
--- Add updated_by to all tables
-ALTER TABLE users ADD COLUMN updated_by text DEFAULT '';
-ALTER TABLE projects ADD COLUMN updated_by text DEFAULT '';
-ALTER TABLE project_members ADD COLUMN updated_by text DEFAULT '';
-ALTER TABLE channels ADD COLUMN updated_by text DEFAULT '';
-ALTER TABLE messages ADD COLUMN updated_by text DEFAULT '';
-ALTER TABLE files ADD COLUMN updated_by text DEFAULT '';
-ALTER TABLE channel_members ADD COLUMN updated_by text DEFAULT '';
-
--- Add missing created_at to specific tables
-ALTER TABLE channel_members ADD COLUMN created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP;
-ALTER TABLE project_members ADD COLUMN created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP;
-```
-
-**Verification**:
-
-- All tables now have the complete BaseModel fields: `id`, `created_by`, `created_at`, `updated_by`, `updated_at`
-- The `project_members` table correctly has both `created_at` (from BaseModel) and `joined_at` (specific field)
-- Backend starts without errors and can handle all new fields
-- GORM hooks will automatically populate `updated_by` on updates
-
-### Current Schema Status
-
-All tables are now aligned with the Go models:
-
-✅ **users** - Complete with system_role field  
-✅ **projects** - Aligned  
-✅ **project_members** - Aligned  
-✅ **channels** - Aligned (type field removed as expected)  
-✅ **channel_members** - Aligned  
-✅ **messages** - Aligned  
-✅ **files** - Aligned (has some extra fields but no conflicts)  
+No script cleans or converts old rows: orphans, duplicate memberships or `text` values that are not UUIDs make the startup fail.
 
 ### Notes
 
 - The `channels` table no longer has a `type` field, as public/private status is now determined by the presence of channel_members rows
-- The `files` table has some extra fields (`uploaded_by`, `uploaded_at`) that don't conflict with the Go model
-- Foreign keys and unique memberships are declared in the Go models, but a running database does not have them yet (see [Data constraints and disabling](#data-constraints-and-disabling))
+- Foreign keys and unique memberships are declared in the Go models (see [Data constraints and disabling](#data-constraints-and-disabling))
 - The simplified RBAC system (Admin, Manager, User, External) is fully implemented
 
 ### Data constraints and disabling
@@ -94,40 +45,31 @@ All tables are now aligned with the Go models:
 - A user can be a member of a project or of a channel only once.
 - `channels.project_id` is optional.
 
-#### Effect on a running database
-
-The API does not migrate the schema at startup, so these model changes alter no existing table. The types, foreign keys and unique constraints reach a running database only with the schema migration work ([issue #20](https://github.com/diego81b/Thothix/issues/20)). That migration has to handle rows that break the new rules: orphans, duplicate memberships and `text` values that are not UUIDs.
-
-The API does need the new column. Without it every protected route answers `500`. Add it to an existing database before running this version:
-
-```sql
-ALTER TABLE users ADD COLUMN disabled_at timestamptz;
-```
-
 #### Model order for `AutoMigrate`
 
-Pass both `User` and `UserRole` to `AutoMigrate`, with `User` first. The foreign key of `user_roles` is declared on `User.Roles`: in the reverse order the migration fails, and with only one of the two models the key is missing without any error.
+`Migrate()` in `backend/internal/database/database.go` holds the list of models. It passes both `User` and `UserRole` to `AutoMigrate`, with `User` first. The foreign key of `user_roles` is declared on `User.Roles`: in the reverse order the migration fails, and with only one of the two models the key is missing without any error.
 
 ### Future Migrations
 
-For future schema changes, consider:
+`AutoMigrate` does not cover drops, renames or data conversion. For those changes, consider:
 
 1. Creating proper migration scripts
-2. Adding database migration automation to the startup process
-3. Version tracking for schema changes
+2. Version tracking for schema changes
 
 ### Useful Database Verification Commands
 
 #### Check BaseModel columns alignment
 
 ```sql
--- Count BaseModel columns per table (should be 5 for all tables)
-SELECT table_name, COUNT(*) as basemodel_columns 
-FROM information_schema.columns 
-WHERE table_schema = 'public' 
-  AND column_name IN ('id', 'created_by', 'created_at', 'updated_by', 'updated_at') 
-GROUP BY table_name 
-ORDER BY table_name;
+-- Count BaseModel columns per table (should be 3 for all tables)
+SELECT t.table_name, COUNT(c.column_name) AS basemodel_columns
+FROM information_schema.tables t
+LEFT JOIN information_schema.columns c
+  ON c.table_schema = t.table_schema AND c.table_name = t.table_name
+  AND c.column_name IN ('id', 'created_at', 'updated_at')
+WHERE t.table_schema = 'public' AND t.table_type = 'BASE TABLE'
+GROUP BY t.table_name
+ORDER BY t.table_name;
 ```
 
 #### List all tables in database
@@ -159,10 +101,10 @@ ORDER BY ordinal_position;
 #### Check which tables have specific fields
 
 ```sql
--- Check which tables have updated_by field
-SELECT table_name 
-FROM information_schema.columns 
-WHERE table_schema = 'public' AND column_name = 'updated_by' 
+-- Check which tables have the disabled_at field
+SELECT table_name
+FROM information_schema.columns
+WHERE table_schema = 'public' AND column_name = 'disabled_at'
 GROUP BY table_name;
 
 -- Check which tables are missing a specific field
@@ -172,22 +114,24 @@ WHERE table_schema = 'public' AND table_type = 'BASE TABLE'
   AND table_name NOT IN (
     SELECT table_name 
     FROM information_schema.columns 
-    WHERE column_name = 'updated_by' AND table_schema = 'public'
+    WHERE column_name = 'disabled_at' AND table_schema = 'public'
   )
 ORDER BY table_name;
 ```
 
 #### Docker connection commands
 
+These commands are written for bash. On Windows, use `npm run db:connect` for an interactive SQL session.
+
 ```bash
 # Connect to PostgreSQL container
-docker-compose exec postgres psql -U postgres -d thothix-db
+docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 
 # List all databases
-docker-compose exec postgres psql -U postgres -c "\l"
+docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\l"'
 
 # Execute single SQL command
-docker-compose exec postgres psql -U postgres -d thothix-db -c "SELECT version();"
+docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT version();"'
 ```
 
 ### Line Endings Configuration

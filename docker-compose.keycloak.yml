@@ -1,0 +1,41 @@
+name: thothix-keycloak
+
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.4
+    command: ['start', '--import-realm']
+    restart: unless-stopped
+    environment:
+      KC_DB: postgres
+      KC_DB_URL_HOST: ${KC_DB_URL_HOST:?KC_DB_URL_HOST is required}
+      KC_DB_URL_DATABASE: ${KC_DB_URL_DATABASE:?KC_DB_URL_DATABASE is required}
+      KC_DB_USERNAME: ${KC_DB_USERNAME:?KC_DB_USERNAME is required}
+      KC_DB_PASSWORD: ${KC_DB_PASSWORD:?KC_DB_PASSWORD is required}
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME:?KC_BOOTSTRAP_ADMIN_USERNAME is required}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:?KC_BOOTSTRAP_ADMIN_PASSWORD is required}
+      KC_HOSTNAME: ${KC_HOSTNAME:?KC_HOSTNAME is required}
+      KC_PROXY_HEADERS: xforwarded
+      KC_HTTP_ENABLED: 'true'
+      KC_HEALTH_ENABLED: 'true'
+      THOTHIX_WEB_URL: ${THOTHIX_WEB_URL:?THOTHIX_WEB_URL is required}
+    volumes:
+      - ./keycloak/thothix-realm.json:/opt/keycloak/data/import/thothix-realm.json:ro
+    labels:
+      traefik.http.services.thothix-keycloak.loadbalancer.server.port: '8080'
+    networks:
+      - coolify
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\r\n\r\n' >&3 && grep -q '200 OK' <&3
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+
+networks:
+  coolify:
+    external: true

@@ -129,8 +129,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Check published ports
-        run: node --test scripts/compose.test.mjs
+      - name: Check published ports and the Keycloak configuration
+        run: node --test scripts/compose.test.mjs scripts/keycloak.test.mjs
 
       - name: Check the database verification script
         run: |
@@ -156,6 +156,9 @@ jobs:
 
       - name: Check health endpoint
         run: curl -f http://localhost:30000/health
+
+      - name: Check the Keycloak realm
+        run: curl -f http://localhost:8081/realms/thothix
 
       - name: Show status and logs
         if: failure()

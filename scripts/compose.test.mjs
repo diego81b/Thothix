@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
@@ -20,9 +20,12 @@ const publishedPorts = (...files) => {
 test('only the dev overlay publishes ports, on 127.0.0.1', () => {
   assert.deepEqual(publishedPorts('docker-compose.yml'), [])
   assert.deepEqual(publishedPorts('docker-compose.yml', 'docker-compose.dev.yml'), [
+    'keycloak 127.0.0.1:8081:8080',
     'postgres 127.0.0.1:5432:5432',
     'thothix-api 127.0.0.1:30000:30000'
   ])
+  assert.ok(existsSync(new URL('../docker-compose.keycloak.yml', import.meta.url)), 'docker-compose.keycloak.yml')
+  assert.deepEqual(publishedPorts('docker-compose.keycloak.yml'), [])
 })
 
 test('npm has no staging commands', () => {

@@ -82,10 +82,10 @@ The test step reads these GitHub Secrets:
 - Docker Compose integration tests
 
 **Jobs**:
-- `test-backend`: Go tests and build
+- `test-backend`: Go tests, including the Keycloak integration test (needs Docker), and build
 - `build-docker`: API and database images
 - `lint-and-security`: golangci-lint and gosec (the job fails if gosec writes no report; findings alone do not fail it)
-- `docker-compose-test`: starts the stack and calls `/health`
+- `docker-compose-test`: checks the published ports and the Keycloak configuration, starts the stack, then calls `/health` and `/realms/thothix` on Keycloak
 
 ### 3. **`auto-version-bump.yml`** - Versioning 📦
 **Trigger**: PR merged to `main`
@@ -250,6 +250,7 @@ Where each version is set:
 | swag | `backend/go.mod` |
 | gosec | `.github/workflows/ci.yml` |
 | PostgreSQL | `Dockerfile.postgres`, both Compose files, `ci.yml` and `backend/internal/shared/testing/testcontainers.go` |
+| Keycloak | `image` in `docker-compose.dev.yml` and `docker-compose.keycloak.yml` (the Go integration test reads the development one); the pin in `scripts/keycloak.test.mjs`; the version named in `docs/KEYCLOAK.md` and in the Unreleased entry of `CHANGELOG.md` |
 | Node.js | the workflow files and the `engines` field in `package.json` |
 
 Then update this documentation and test locally with the npm scripts.

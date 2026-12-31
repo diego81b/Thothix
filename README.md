@@ -33,6 +33,7 @@ cd Thothix
 - **[🐳 Docker Guide](./docs/DOCKER_MODERNIZATION.md)** - Docker architecture updates and migration guide
 - **[🌍 Node.js Automation](./docs/NODE_JS_GUIDE.md)** - Cross-platform automation with Node.js/Zx
 - **[📝 Changelog](./CHANGELOG.md)** - Project history and version updates
+- **[🔑 Keycloak](./docs/KEYCLOAK.md)** - Sign-in server: development, production and token contract
 
 ## 🏗️ Architecture
 
@@ -118,6 +119,7 @@ notepad .env  # or your preferred editor
 - Database settings
 - Clerk authentication keys
 - Application configuration
+- Keycloak production variables, commented out (see [`docs/KEYCLOAK.md`](./docs/KEYCLOAK.md))
 
 ⚠️ **Security Note**: Never commit the `.env` file to version control. It's already included in `.gitignore`.
 
@@ -149,13 +151,19 @@ npm run dev
 docker compose ps
 ```
 
-`npm run dev` adds the development overlay [`docker-compose.dev.yml`](./docker-compose.dev.yml): the API restarts when you save a Go file, and the API and database ports are published on `127.0.0.1` only. `docker compose up` without the overlay, and `npm run prod` until [issue 23](https://github.com/diego81b/Thothix/issues/23), publish no ports.
+`npm run dev` adds the development overlay [`docker-compose.dev.yml`](./docker-compose.dev.yml): the API restarts when you save a Go file, Keycloak starts, and the API, database and Keycloak ports are published on `127.0.0.1` only. `docker compose up` without the overlay, and `npm run prod` until [issue 23](https://github.com/diego81b/Thothix/issues/23), publish no ports.
 
 A save that does not compile leaves the previous version of the API running and the container healthy. The compile error appears in `npm run dev:logs`.
 
 ### 4. Database initialization
 
 The API creates and updates the database tables when it starts, so there is no migration command to run. If this fails, the API does not start: see [`docs/DB_MIGRATION.md`](./docs/DB_MIGRATION.md).
+
+If your development database volume predates Keycloak, create its database once, with the stack running (bash or PowerShell). Your data stays.
+
+```bash
+docker exec thothix-postgres-dev sh -c 'createdb -U $POSTGRES_USER keycloak'
+```
 
 ### 5. Access services
 
@@ -164,6 +172,7 @@ The API creates and updates the database tables when it starts, so there is no m
 | **API Swagger**   | <http://localhost:30000/swagger/index.html> | -                  |
 | **Thothix Web**   | <http://localhost:30001>                    | -                  |
 | **MinIO Console** | <http://localhost:30002>                    | your own values    |
+| **Keycloak**      | <http://localhost:8081/admin>               | `admin` / `admin`, development only |
 | **pgAdmin**       | <http://localhost:5432>                     | your own values    |
 
 ---
@@ -177,6 +186,7 @@ The API creates and updates the database tables when it starts, so there is no m
 - 🔧 [`docker-compose.yml`](./docker-compose.yml) - Base configuration, publishes no ports
 - 🔁 [`docker-compose.dev.yml`](./docker-compose.dev.yml) - Development overlay: auto-restart and local ports
 - 🚀 [`docker-compose.prod.yml`](./docker-compose.prod.yml) - Production configuration
+- 🔑 [`docker-compose.keycloak.yml`](./docker-compose.keycloak.yml) - Optional production Keycloak, see [`docs/KEYCLOAK.md`](./docs/KEYCLOAK.md)
 
 **Dockerfiles:**
 
@@ -431,6 +441,8 @@ For complete development details, see [NODE_JS_GUIDE.md](./docs/NODE_JS_GUIDE.md
 
 Thothix uses Clerk for secure authentication. For complete setup and integration guide, see [CLERK_INTEGRATION.md](./docs/CLERK_INTEGRATION.md).
 
+Keycloak also runs in the development stack. The API still signs users in with Clerk and starts accepting Keycloak tokens with [issue 31](https://github.com/diego81b/Thothix/issues/31). The realm, the test users and the token contract are in [`docs/KEYCLOAK.md`](./docs/KEYCLOAK.md).
+
 ### Hot Reload
 
 - **Frontend**: Nuxt with automatic hot reload
@@ -445,6 +457,17 @@ npm run test
 
 # Go backend tests (via Docker)
 docker compose exec thothix-api go test ./...
+```
+
+The Keycloak checks also run in CI: the Node checks in the `docker-compose-test` job, and the Go test in `test-backend`, which runs `go test ./...`. The Go test needs Docker and takes about three minutes:
+
+```bash
+# Realm, compose and production configuration checks
+node --test scripts/compose.test.mjs scripts/keycloak.test.mjs
+
+# Token and persistence checks against a real Keycloak
+cd backend
+go test ./internal/shared/testing -run TestKeycloakIntegration -count=1 -v
 ```
 
 ## 📡 API Reference

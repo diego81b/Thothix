@@ -2,6 +2,45 @@ services:
   postgres:
     ports:
       - '127.0.0.1:5432:5432'
+    volumes:
+      - ./keycloak/dev/create-database.sql:/docker-entrypoint-initdb.d/02-create-keycloak.sql:ro
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.4
+    container_name: thothix-keycloak-dev
+    command: ['start-dev', '--import-realm']
+    restart: unless-stopped
+    environment:
+      KC_DB: postgres
+      KC_DB_URL_HOST: postgres
+      KC_DB_URL_DATABASE: keycloak
+      KC_DB_USERNAME: ${DB_USER}
+      KC_DB_PASSWORD: ${DB_PASSWORD}
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HOSTNAME: http://localhost:8081
+      KC_HEALTH_ENABLED: 'true'
+    ports:
+      - '127.0.0.1:8081:8080'
+    volumes:
+      - ./keycloak/thothix-realm.json:/opt/keycloak/data/import/thothix-realm.json:ro
+      - ./keycloak/dev/thothix-users-0.json:/opt/keycloak/data/import/thothix-users-0.json:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - app-network
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\r\n\r\n' >&3 && grep -q '200 OK' <&3
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
 
   thothix-api:
     ports:

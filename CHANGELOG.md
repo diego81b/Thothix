@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### **feat: add Keycloak to the stack**
+
+- `npm run dev` now also starts Keycloak 26.8.4 on `127.0.0.1:8081`, with the `thothix` realm and one test user for each role.
+- New optional `docker-compose.keycloak.yml` for production. It needs an external Postgres and the `coolify` network: see [`docs/KEYCLOAK.md`](./docs/KEYCLOAK.md).
+- Tokens of the `thothix-web` client carry only the four `thothix-*` roles, and the client cannot request `offline_access`. Refresh tokens are single-use: each refresh returns a new one.
+- The API still signs users in with Clerk (issue #31).
+- Production: after the first start, follow the steps in [`docs/KEYCLOAK.md`](./docs/KEYCLOAK.md). They replace the initial administrator, add the password rules and limit the administration console.
+- Existing installations: create the Keycloak database once, with the stack running: `docker exec thothix-postgres-dev sh -c 'createdb -U $POSTGRES_USER keycloak'`.
+
 ### **feat: create the database tables when the API starts**
 
 - The API now creates and updates the database tables at startup, in one transaction. If this fails, the API does not start and the database stays as it was.

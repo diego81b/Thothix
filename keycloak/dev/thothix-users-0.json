@@ -1,0 +1,45 @@
+{
+  "realm": "thothix",
+  "users": [
+    {
+      "username": "admin",
+      "enabled": true,
+      "email": "admin@thothix.local",
+      "emailVerified": true,
+      "firstName": "Admin",
+      "lastName": "Thothix",
+      "credentials": [{ "type": "password", "value": "admin", "temporary": false }],
+      "realmRoles": ["default-roles-thothix", "thothix-admin"]
+    },
+    {
+      "username": "manager",
+      "enabled": true,
+      "email": "manager@thothix.local",
+      "emailVerified": true,
+      "firstName": "Manager",
+      "lastName": "Thothix",
+      "credentials": [{ "type": "password", "value": "manager", "temporary": false }],
+      "realmRoles": ["default-roles-thothix", "thothix-manager"]
+    },
+    {
+      "username": "user",
+      "enabled": true,
+      "email": "user@thothix.local",
+      "emailVerified": true,
+      "firstName": "User",
+      "lastName": "Thothix",
+      "credentials": [{ "type": "password", "value": "user", "temporary": false }],
+      "realmRoles": ["default-roles-thothix", "thothix-user"]
+    },
+    {
+      "username": "external",
+      "enabled": true,
+      "email": "external@thothix.local",
+      "emailVerified": true,
+      "firstName": "External",
+      "lastName": "Thothix",
+      "credentials": [{ "type": "password", "value": "external", "temporary": false }],
+      "realmRoles": ["default-roles-thothix", "thothix-external"]
+    }
+  ]
+}

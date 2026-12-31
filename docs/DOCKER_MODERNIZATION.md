@@ -55,6 +55,7 @@ Tutti i Dockerfile ora supportano:
 ├── 📋 docker-compose.yml (base: -dev suffixes, dev targets, nessuna porta)
 ├── 📋 docker-compose.dev.yml (overlay di sviluppo: sorgente montato, porte su 127.0.0.1)
 ├── 📋 docker-compose.prod.yml (prod: -prod suffixes, prod targets)
+├── 📋 docker-compose.keycloak.yml (Keycloak di produzione, facoltativo, nessuna porta pubblicata)
 └── 📁 backend/
     └── 🐳 Dockerfile.backend (alternativo)
 ```
@@ -105,7 +106,7 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml build
 npm run dev:logs
 ```
 
-`npm run dev` usa `docker-compose.yml` più `docker-compose.dev.yml`: l'API si riavvia quando si salva un file Go e le porte di API e database sono pubblicate solo su `127.0.0.1`. Senza overlay non viene pubblicata nessuna porta.
+`npm run dev` usa `docker-compose.yml` più `docker-compose.dev.yml`: l'API si riavvia quando si salva un file Go e le porte di API, database e Keycloak sono pubblicate solo su `127.0.0.1`. Senza overlay non viene pubblicata nessuna porta.
 
 ### Production
 
